@@ -82,3 +82,16 @@ Puedes agregar cualquiera de estas claves junto a `novedad`:
 | `amigonly_texto` | El texto de XuperAmigOnlyTV |
 | `amigonly_madrugada` | El recuadro «En la madrugada» |
 | `porque` | Los párrafos de «¿Por qué pasa?», como lista |
+
+## Plantillas listas (avisos/plantillas)
+
+Para activar una, copia su contenido a `avisos/no-funciona.json` y cambia `AAAA-MM-DD` del `id` por
+la fecha de hoy (un `id` nuevo hace que el aviso vuelva a salir aunque alguien marcó «No volver a mostrar»).
+
+| Plantilla | Aviso de servicio | Aviso nocturno |
+|---|---|---|
+| `1-sin-servicio.json` | «Aviso de servicio»: Xuper Crystal Clear y Magis TV / Xuper siguen sin funcionar, usar Xuper AmigOnly o Stremio. Flotante, todo el día | Apagado |
+| `2-restablecido-con-nocturno.json` | «Servicio restablecido». Flotante de 12:00 a 19:00 | Encendido (el que trae Aura) |
+| `3-restablecido-sin-nocturno.json` | «Servicio restablecido». Flotante, todo el día | Apagado |
+
+Auras anteriores a 1.4.9 no leen `aviso_nocturno`; Auras anteriores a 1.4.8 no leen `flotante` ni `horario`.

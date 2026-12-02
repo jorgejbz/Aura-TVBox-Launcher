@@ -1,0 +1,11 @@
+{
+  "novedad": {
+    "id": "AAAA-MM-DD-servicio-restablecido",
+    "titulo": "Servicio restablecido",
+    "texto": "Te informamos que Xuper Crystal Clear y Magis TV / Xuper ya se encuentran funcionando con normalidad.\n\nAgradecemos mucho tu paciencia y comprensión durante la interrupción del servicio. Ya puedes volver a disfrutar de tus programas, series y canales favoritos.",
+    "flotante": true
+  },
+  "aviso_nocturno": {
+    "activo": false
+  }
+}

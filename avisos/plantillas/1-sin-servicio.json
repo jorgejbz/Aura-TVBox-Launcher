@@ -1,0 +1,11 @@
+{
+  "novedad": {
+    "id": "AAAA-MM-DD-servicio-sin-restablecer",
+    "titulo": "Aviso de servicio",
+    "texto": "Te informamos que, por el momento, Xuper Crystal Clear y Magis TV / Xuper continúan sin funcionar. Aún no contamos con un horario estimado para su restablecimiento.\n\nMientras tanto, te recomendamos seguir utilizando Xuper AmigOnly o Stremio para disfrutar de tus programas, series y canales favoritos.\n\nAgradecemos tu paciencia y tu preferencia.",
+    "flotante": true
+  },
+  "aviso_nocturno": {
+    "activo": false
+  }
+}
