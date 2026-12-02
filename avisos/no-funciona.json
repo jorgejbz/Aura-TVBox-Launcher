@@ -1,8 +1,8 @@
 {
   "novedad": {
-    "id": "2026-11-27-servicio-restablecido",
-    "titulo": "Servicio restablecido",
-    "texto": "Te informamos que Xuper Crystal Clear y Magis TV / Xuper ya se encuentran funcionando con normalidad.\n\nAgradecemos mucho tu paciencia y comprensión durante la interrupción del servicio. Ya puedes volver a disfrutar de tus programas, series y canales favoritos.",
+    "id": "2026-12-02-servicio-sin-restablecer",
+    "titulo": "Aviso de servicio",
+    "texto": "Te informamos que, por el momento, Xuper Crystal Clear y Magis TV / Xuper continúan sin funcionar. Aún no contamos con un horario estimado para su restablecimiento.\n\nMientras tanto, te recomendamos seguir utilizando Xuper AmigOnly o Stremio para disfrutar de tus programas, series y canales favoritos.\n\nAgradecemos tu paciencia y tu preferencia.",
     "flotante": true,
     "horario": "12:00-19:00"
   }
