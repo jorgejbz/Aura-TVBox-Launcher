@@ -6,6 +6,14 @@
     "flotante": true
   },
   "aviso_nocturno": {
-    "activo": false
-  }
+    "activo": false,
+    "horario": "19:00-12:00",
+    "texto": "Desde las 10:00 p.m. Xuper Crystal Clear y Magis TV / Xuper pueden dejar de funcionar por fallas de su servicio; si pasa, normalmente vuelven solas por la mañana, aproximadamente a las 11:30 a.m. (la hora exacta depende de su servicio).\n\nSi prefieres no esperar, puedes usar XuperAmigOnlyTV (o Stremio) desde ahora para seguir disfrutando de tus programas y series favoritas sin interrupciones.\n\nImportante: si dejan de cargar, no las actualices ni las desinstales."
+  },
+  "xuper_pasos": [
+    "De día funcionan con normalidad, más o menos de 11:30 a.m. a 10:00 p.m.",
+    "Por la noche, cerca de las 10:00 p.m., su servicio suele caerse.",
+    "Vuelven a funcionar por la mañana, aproximadamente a las 11:30 a.m. Es una hora aproximada: depende del servicio de estas apps, así que algunos días puede ser un poco antes o un poco después.",
+    "Mientras tanto, usa Stremio o XuperAmigOnlyTV para seguir disfrutando de tus programas y series favoritas."
+  ]
 }
