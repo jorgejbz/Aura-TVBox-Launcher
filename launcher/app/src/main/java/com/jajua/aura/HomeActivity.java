@@ -56,6 +56,14 @@ public final class HomeActivity extends Activity implements Card.Listener {
     private final Runnable reloadTask = this::reload;
     /** "¿Eres nuevo?" bubble under "Guía de uso": 5 s shown, 5 s hidden, while the home screen is visible. */
     private static final long HINT_SHOWN_MS = 5000, HINT_HIDDEN_MS = 5000;
+    /**
+     * With nobody pressing the remote for this long, the hint stops alternating with the date: each fade redraws
+     * the screen (~6 frames a second, all day on a TV left on the home screen), which keeps the box warm.
+     * The next button press starts it again.
+     */
+    private static final long HINT_IDLE_MS = 2 * 60 * 1000L;
+    private long lastInput;
+    private boolean hintPaused;
     private static final float DATE_ALPHA = 0.72f;
     private View hint;
     private View guidePill;
@@ -67,13 +75,13 @@ public final class HomeActivity extends Activity implements Card.Listener {
     private boolean noticePending;
     /** Start-up warnings shown one at a time once the home screen is in front (after the update notice). */
     private boolean heatPending;
-    /** Switched on in the evening or at night (7 p.m. - 8 a.m.; Xuper goes down at 10): say what to use instead. */
+    /** Switched on in the evening or at night (7 p.m. - noon; Xuper goes down at 10, back ~11:30): say what to use instead. */
     private boolean nightPending;
     /** What "Mejoras del sistema" would install; the floating notice is due while this is set. */
     private List<String> upgradeMissing;
     /** Set when the improvements started by themselves after an Aura update (no separate notice then). */
     private volatile boolean upgradeAfterUpdate;
-    private static final int DOWN_FROM = 19, DOWN_TO = 8;
+    private static final int DOWN_FROM = 19, DOWN_TO = 12;
     private static long lastNightShown = -120_000;
     private static long lastNewsShown = -120_000;
     /** The owner's floating news is due (see NoticeBoard.floatingNow). */
@@ -117,9 +125,9 @@ public final class HomeActivity extends Activity implements Card.Listener {
     private android.graphics.drawable.GradientDrawable helpBg;
     /**
      * At night the hint alternates with "¿Xuper no carga?": from 7 p.m. (just before Crystal Clear and Magis TV go
-     * down at 10) until 8 a.m., when they come back.
+     * down at 10) until noon (they come back around 11:30 a.m.).
      */
-    private static final int NIGHT_FROM = 19, NIGHT_TO = 8;
+    private static final int NIGHT_FROM = 19, NIGHT_TO = 12;
     private boolean hintIsHelp;
     private int hintCount;
     private final Runnable hintShow = new Runnable() {
@@ -150,6 +158,10 @@ public final class HomeActivity extends Activity implements Card.Listener {
             hint.animate().alpha(0f).setStartDelay(0).setDuration(350).start();
             date.animate().alpha(DATE_ALPHA).setStartDelay(200).setDuration(450).start();
             hintGlow(false);
+            if (android.os.SystemClock.uptimeMillis() - lastInput > HINT_IDLE_MS) {
+                hintPaused = true; // Idle: the date stays, nothing animates until a button is pressed.
+                return;
+            }
             main.postDelayed(hintShow, HINT_HIDDEN_MS);
         }
     };
@@ -158,6 +170,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
         public void run() {
             updateStatus();
             checkInternet();
+            pollNews();
             main.postDelayed(this, 60_000);
         }
     };
@@ -336,6 +349,8 @@ public final class HomeActivity extends Activity implements Card.Listener {
         register(clockReceiver, f);
         updateDate();
         main.post(statusTick);
+        lastInput = android.os.SystemClock.uptimeMillis();
+        hintPaused = false;
         main.postDelayed(hintShow, 1500);
         checkNewApps();
     }
@@ -602,6 +617,37 @@ public final class HomeActivity extends Activity implements Card.Listener {
             all[i].setNextFocusRightId(all[Math.min(all.length - 1, i + 1)].getId());
         }
         return pills;
+    }
+
+    @Override
+    public void onUserInteraction() {
+        super.onUserInteraction();
+        lastInput = android.os.SystemClock.uptimeMillis();
+        if (hintPaused && hint != null) {
+            hintPaused = false;
+            main.removeCallbacks(hintShow);
+            main.postDelayed(hintShow, 1500);
+        }
+    }
+
+    /**
+     * The owner's news while the box stays on (from the minute tick on the home screen): GitHub is asked again
+     * every 10 minutes, and a changed file shows its floating notice right away, without a restart.
+     */
+    private void pollNews() {
+        final Context app = getApplicationContext();
+        catalog.execute(() -> {
+            if (!NoticeBoard.refreshIfStale(app, 10 * 60 * 1000L)) return;
+            final boolean floating = NoticeBoard.floatingNow(app);
+            main.post(() -> {
+                if (isDestroyed()) return;
+                refreshBadge();
+                if (floating) {
+                    newsPending = true;
+                    showNoticeIfHome();
+                }
+            });
+        });
     }
 
     /** Shows the start-up notice only when the home screen itself is in front, once per boot. */

@@ -322,9 +322,9 @@ public final class RecommendationsActivity extends Activity {
         LinearLayout s = section("1", 0xFF5B8CFF, "Si decidiste usar Xuper Crystal Clear o Magis TV / Xuper", null,
                 null, "Xuper Crystal Clear " + CRYSTAL_VERSION + "  ·  Magis TV / Xuper " + XUPER_VERSION);
         steps(s, NoticeBoard.list(board, "xuper_pasos",
-                "De día funcionan con normalidad, más o menos de 8:00 a.m. a 10:00 p.m.",
+                "De día funcionan con normalidad, más o menos de 11:30 a.m. a 10:00 p.m.",
                 "Por la noche, cerca de las 10:00 p.m., su servicio suele caerse.",
-                "Vuelven a funcionar por la mañana, aproximadamente a las 8:00 a.m. Es una hora aproximada: depende del servicio de estas apps, así que algunos días puede ser un poco antes o un poco después.",
+                "Vuelven a funcionar por la mañana, aproximadamente a las 11:30 a.m. Es una hora aproximada: depende del servicio de estas apps, así que algunos días puede ser un poco antes o un poco después.",
                 "Mientras tanto, usa Stremio o XuperAmigOnlyTV para seguir disfrutando de tus programas y series favoritas."));
         warning(s, "Importante: no actualices ni desinstales", NoticeBoard.text(board, "xuper_importante",
                 "Si Xuper Crystal Clear o Magis TV / Xuper dejan de cargar, o te muestran un aviso para actualizarse, haz caso omiso: no las actualices ni las desinstales.\n\n"
