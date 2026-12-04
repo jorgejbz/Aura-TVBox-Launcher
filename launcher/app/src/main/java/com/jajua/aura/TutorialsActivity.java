@@ -82,6 +82,7 @@ public final class TutorialsActivity extends Activity {
 
     // Player.
     private VideoView video;
+    private LocalVideoServer videoServer;
     private ProgressBar spinner;
     private View bar;
     private TextView timeText, stateText;
@@ -133,6 +134,7 @@ public final class TutorialsActivity extends Activity {
     protected void onDestroy() {
         main.removeCallbacksAndMessages(null);
         if (video != null) video.stopPlayback();
+        if (videoServer != null) videoServer.close();
         super.onDestroy();
     }
 
@@ -583,7 +585,15 @@ public final class TutorialsActivity extends Activity {
             runOnUiThread(() -> {
                 if (video != into) return;
                 stateText.setVisibility(View.GONE);
-                into.setVideoURI(Uri.fromFile(f));
+                // Through the box's own address, not the file path: see LocalVideoServer.
+                try {
+                    if (videoServer != null) videoServer.close();
+                    videoServer = new LocalVideoServer(f);
+                    into.setVideoURI(Uri.parse(videoServer.url()));
+                } catch (java.io.IOException e) {
+                    Log.i(TAG, "local server: " + e);
+                    into.setVideoURI(Uri.fromFile(f));
+                }
             });
         }, "aura-tut-video").start();
     }
@@ -592,6 +602,8 @@ public final class TutorialsActivity extends Activity {
         main.removeCallbacks(tick);
         if (video != null) video.stopPlayback();
         video = null;
+        if (videoServer != null) videoServer.close();
+        videoServer = null;
         panel.removeAllViews();
         panel.addView(listView(), new FrameLayout.LayoutParams(-1, -1));
         final String json = shownJson;

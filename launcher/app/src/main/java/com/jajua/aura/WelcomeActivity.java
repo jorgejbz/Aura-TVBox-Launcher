@@ -286,7 +286,7 @@ public final class WelcomeActivity extends Activity {
             final boolean wifi = ni.getType() == ConnectivityManager.TYPE_WIFI;
             new Thread(() -> {
                 // Plain HTTP: works even while the clock is still in 1969 (HTTPS would not).
-                boolean internet = ClockFix.httpDate(4000) != Long.MIN_VALUE;
+                boolean internet = ClockFix.httpDate(4000) != Long.MIN_VALUE || validated();
                 runOnUiThread(() -> {
                     if (step != STEP_NET || isFinishing()) return;
                     if (internet) {
@@ -306,6 +306,18 @@ public final class WelcomeActivity extends Activity {
             }, "aura-bienvenida-red").start();
         }
     };
+
+    /** Android's own check already reached the internet on this network (Android 6+). */
+    private boolean validated() {
+        if (Build.VERSION.SDK_INT < 23) return false;
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            android.net.NetworkCapabilities nc = cm == null ? null : cm.getNetworkCapabilities(cm.getActiveNetwork());
+            return nc != null && nc.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
 
     @SuppressWarnings("deprecation")
     private NetworkInfo network() {

@@ -24,8 +24,8 @@ android {
         minSdk = 21
         targetSdk = 36
         // versionCode only ever grows (Android refuses downgrades); 1.0 is the first public release.
-        versionCode = 25
-        versionName = "1.5"
+        versionCode = 26
+        versionName = "1.5.1"
     }
 
     signingConfigs {
