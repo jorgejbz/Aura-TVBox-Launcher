@@ -1,0 +1,44 @@
+{
+ "tutoriales": [
+  {
+   "id": "control",
+   "titulo": "Tu control remoto",
+   "descripcion": "Las pilas, el botón para enlazarlo y cómo moverte por tu TV Box.",
+   "duracion": "0:55",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/control.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/control.jpg"
+  },
+  {
+   "id": "amigonly",
+   "titulo": "Cómo usar XuperAmigOnlyTV",
+   "descripcion": "Inicia sesión con Telegram en un par de minutos.",
+   "duracion": "0:51",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/amigonly.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/amigonly.jpg"
+  },
+  {
+   "id": "stremio",
+   "titulo": "Cómo entrar a Stremio",
+   "descripcion": "Inicia sesión con el código QR desde tu celular.",
+   "duracion": "0:48",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/stremio.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/stremio.jpg"
+  },
+  {
+   "id": "nocarga",
+   "titulo": "Si una app no carga",
+   "descripcion": "Qué revisar, qué usar mientras tanto y cómo volver a la versión que funciona.",
+   "duracion": "1:24",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/nocarga.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/nocarga.jpg"
+  },
+  {
+   "id": "internet",
+   "titulo": "Conecta tu TV Box a internet",
+   "descripcion": "Por cable o por Wi-Fi, y cómo saber si estás conectado.",
+   "duracion": "0:47",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/internet.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/internet.jpg"
+  }
+ ]
+}
