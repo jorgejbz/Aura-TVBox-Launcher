@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain HTTP only where it is needed: the box itself (tutorial videos through LocalVideoServer) and Google's
+     connectivity check, whose Date header sets the clock and proves the internet while the clock is still wrong
+     (HTTPS fails then). Android 9+ blocks every other plain HTTP address. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">connectivitycheck.gstatic.com</domain>
+    </domain-config>
+</network-security-config>
