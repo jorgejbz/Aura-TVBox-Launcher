@@ -545,7 +545,16 @@ public final class WelcomeActivity extends Activity {
         android.animation.ObjectAnimator a = android.animation.ObjectAnimator.ofFloat(v, View.ALPHA, 1f, 0.45f);
         a.setDuration(900);
         a.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-        a.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        // A few blinks, then steady: an endless animation redraws the whole 1080p screen 60 times a second for as
+        // long as the box waits here (hours, for a box waiting for its owner), and that alone took an RK3228A from
+        // 100 to 114 °C in a minute and reset it (192.168.101.27, 2026-12-04).
+        a.setRepeatCount(PULSES);
+        a.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator anim) {
+                v.setAlpha(1f);
+            }
+        });
         a.start();
         v.setTag(a);
     }
@@ -580,7 +589,7 @@ public final class WelcomeActivity extends Activity {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint bmp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final android.graphics.Bitmap photo;
-        private final long start = SystemClock.uptimeMillis();
+        private final long glowFrom = SystemClock.uptimeMillis();
         private final RectF r = new RectF();
 
         RemoteView(Context c) {
@@ -596,7 +605,8 @@ public final class WelcomeActivity extends Activity {
             c.drawBitmap(photo, null, r, bmp);
             // The clear button: a glow that grows and fades, and a steady white outline.
             float cx = x + w * BTN_X, cy = y + h * BTN_Y, bw = w * BTN_W / 2f, bh = h * BTN_H / 2f;
-            float t = ((SystemClock.uptimeMillis() - start) % 1600) / 1600f;
+            long since = SystemClock.uptimeMillis() - glowFrom;
+            float t = since < GLOW_MS ? (since % 1600) / 1600f : 0.3f; // Still: a steady, visible glow.
             float g = 1f + 0.9f * t;
             p.setStyle(Paint.Style.FILL);
             p.setColor(Ui.withAlpha(Ui.ACCENT, 0.6f * (1f - t)));
@@ -607,9 +617,15 @@ public final class WelcomeActivity extends Activity {
             p.setColor(0xFFFFFFFF);
             r.set(cx - bw, cy - bh, cx + bw, cy + bh);
             c.drawRoundRect(r, bh, bh, p);
-            postInvalidateDelayed(40);
+            // Moving for GLOW_MS, then still (see pulse(): endless redraws overheat the box).
+            if (since < GLOW_MS) postInvalidateDelayed(66);
         }
     }
+
+    /** How long the pairing button's glow moves before it stays still. */
+    private static final long GLOW_MS = 30_000;
+    /** Blinks of a pulsing status line before it stays steady (each 0.9 s). */
+    private static final int PULSES = 11;
 
     /** Big simple glyphs for the internet and clock steps. */
     static final class GlyphView extends View {
@@ -646,7 +662,7 @@ public final class WelcomeActivity extends Activity {
                 double hAng = Math.toRadians((cal.get(java.util.Calendar.HOUR) + cal.get(java.util.Calendar.MINUTE) / 60.0) * 30 - 90);
                 c.drawLine(cx, cy, cx + (float) Math.cos(hAng) * s * 0.4f, cy + (float) Math.sin(hAng) * s * 0.4f, p);
                 c.drawLine(cx, cy, cx + (float) Math.cos(mAng) * s * 0.6f, cy + (float) Math.sin(mAng) * s * 0.6f, p);
-                postInvalidateDelayed(1000);
+                postInvalidateDelayed(30_000); // The hands move once a minute: no need to redraw more.
             }
         }
     }

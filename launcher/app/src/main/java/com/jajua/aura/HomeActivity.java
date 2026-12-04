@@ -1574,7 +1574,14 @@ public final class HomeActivity extends Activity implements Card.Listener {
         android.animation.ObjectAnimator pulse = android.animation.ObjectAnimator.ofFloat(ring, "alpha", 1f, 0.25f);
         pulse.setDuration(900);
         pulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-        pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        // A few pulses, then steady: endless animations overheat the box (see WelcomeActivity.pulse).
+        pulse.setRepeatCount(11);
+        pulse.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator a) {
+                ring.setAlpha(1f);
+            }
+        });
         pulse.start();
         row.addView(photo);
 
