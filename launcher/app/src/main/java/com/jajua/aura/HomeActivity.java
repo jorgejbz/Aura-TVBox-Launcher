@@ -376,12 +376,14 @@ public final class HomeActivity extends Activity implements Card.Listener {
         }, "aura-mejoras-update").start();
         // Two minutes in (after the start-up rush and the cleanup): XuperAmigOnlyTV if the box never had it.
         main.postDelayed(() -> new Thread(() -> {
+            if (!HeatGuard.waitCool(95, 20 * 60_000L)) return; // Installing an app is heavy work too.
             EssentialApps.ensure(app);
             main.post(this::refreshBadge);
         }, "aura-esenciales").start(), 120_000);
         // Three minutes in (after the cleanup and the essential apps, which also use the box's adbd): the Aura in
         // /system becomes this one if an update left it older, so a factory reset keeps the newest Aura. No restart.
         main.postDelayed(() -> new Thread(() -> {
+            if (!HeatGuard.waitCool(95, 20 * 60_000L)) return; // Next start, then.
             SystemUpgrade.syncAuraCopy(app);
             SystemUpgrade.dropResourceBackupLater(app); // The 1080p backup, after 5 good starts.
         }, "aura-copia-sistema").start(), 180_000);
@@ -1323,6 +1325,8 @@ public final class HomeActivity extends Activity implements Card.Listener {
         if (!SystemUpgrade.justUpdated(app)) return;
         SystemUpgrade.Manifest m = SystemUpgrade.manifest();
         if (m == null || SystemUpgrade.missing(app, m).isEmpty()) return;
+        // A hot box first cools down; if it does not, the improvements wait for the usual notice later.
+        if (!HeatGuard.waitCool(90, 20 * 60_000L)) return;
         upgradeAfterUpdate = true;
         main.postDelayed(() -> {
             if (isDestroyed()) return;

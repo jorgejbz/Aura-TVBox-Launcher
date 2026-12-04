@@ -473,6 +473,13 @@ public final class WelcomeActivity extends Activity {
 
     private void finishWelcome() {
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(DONE, true).apply();
+        // The owner's first use is done: network ADB closes, as Aura > Sistema > Cerrar ADB (after a format these
+        // firmwares open it again, and "ADB abierto" would show on the home screen). Before this, the box can still
+        // be prepared over ADB. Not with the test welcome (persist.aura.bienvenida): it would cut the PC off.
+        if (SystemInfo.prop("persist.aura.bienvenida").trim().isEmpty() && SystemInfo.adbNetworkPort() > 0) {
+            final android.content.Context app = getApplicationContext();
+            new Thread(() -> SystemInfo.setAdbNetwork(app, false), "aura-cerrar-adb").start();
+        }
         startActivity(new Intent(this, RecommendationsActivity.class));
         finish();
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);

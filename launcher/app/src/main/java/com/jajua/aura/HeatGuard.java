@@ -86,6 +86,31 @@ final class HeatGuard {
         }
     }
 
+    /**
+     * Worker thread. Waits (reading every 30 s, at most maxWaitMs) until the chip is below limit °C; true when it
+     * is, or when the box has no sensor. Heavy work goes after this: on a box that idles at 85-88 °C, the work
+     * right after updating 1.3.1 → 1.5.1 (system improvements, two restarts, copying Aura to /system) took it to
+     * 114 °C and it reset itself (192.168.101.27, 2026-12-04).
+     */
+    static boolean waitCool(int limit, long maxWaitMs) {
+        long until = SystemClock.elapsedRealtime() + maxWaitMs;
+        while (true) {
+            int t = temperature();
+            if (t < 0 || t < limit) return true;
+            if (SystemClock.elapsedRealtime() >= until) {
+                Log.i(TAG, "still " + t + " °C: heavy work postponed");
+                return false;
+            }
+            Log.i(TAG, t + " °C: waiting below " + limit + " °C before heavy work");
+            try {
+                Thread.sleep(PERIOD_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
+    }
+
     /** The highest reading since the box was switched on (Sistema shows it). */
     static int maxThisBoot(Context c) {
         SharedPreferences p = prefs(c);
