@@ -1949,6 +1949,10 @@ public final class HomeActivity extends Activity implements Card.Listener {
     }
 
     @SuppressWarnings("deprecation")
+    private final Runnable adbRecheck = () -> {
+        if (!isDestroyed() && hasWindowFocus()) updateStatus();
+    };
+
     private void updateStatus() {
         String net = getString(R.string.net_none);
         ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
@@ -1986,7 +1990,11 @@ public final class HomeActivity extends Activity implements Card.Listener {
         long free = SystemInfo.storage()[1];
         String text = net + "  ·  " + getString(R.string.storage_free, SystemInfo.size(free));
         // Open ADB lets anyone on the network control the box: say so on the home screen, not only in Sistema.
+        main.removeCallbacks(adbRecheck);
         if (SystemInfo.adbNetworkPort() > 0) {
+            // Look again while it shows: the welcome closes ADB in the background, and the home screen used to
+            // draw before adbd stopped and keep "ADB abierto" on screen (192.168.101.27, 2026-12-04).
+            main.postDelayed(adbRecheck, 5_000);
             android.text.SpannableString s = new android.text.SpannableString(
                     text + "  ·  " + getString(R.string.status_adb_open));
             s.setSpan(new android.text.style.ForegroundColorSpan(0xFFFFB74D), text.length(), s.length(), 0);
