@@ -82,6 +82,38 @@ final class XuperApps {
             new Target("Xuper.apk", "com.android.mgstv", R.string.xuper_magis, null, XUPER_VERSION),
     };
 
+    /** The only permission these apps ask for on their first start ("acceder a las fotos, el contenido multimedia..."). */
+    private static final String[] STORAGE = {
+            android.Manifest.permission.READ_EXTERNAL_STORAGE, android.Manifest.permission.WRITE_EXTERNAL_STORAGE};
+
+    /**
+     * Grants the storage permission to the installed Xupers that ask for it and do not have it yet, so a new owner
+     * never meets Android's permission question when opening them. Through the box's own shell (pm grant), which
+     * may do it; does nothing when they already have it. Worker thread.
+     */
+    static void grantStorage(Context c) {
+        PackageManager pm = c.getPackageManager();
+        StringBuilder cmd = new StringBuilder();
+        for (Target t : TARGETS) {
+            String[] asked;
+            try {
+                asked = pm.getPackageInfo(t.pkg, PackageManager.GET_PERMISSIONS).requestedPermissions;
+            } catch (PackageManager.NameNotFoundException e) {
+                continue;
+            }
+            if (asked == null) continue;
+            for (String perm : STORAGE) {
+                if (!java.util.Arrays.asList(asked).contains(perm)) continue;
+                if (pm.checkPermission(perm, t.pkg) == PackageManager.PERMISSION_GRANTED) continue;
+                if (cmd.length() > 0) cmd.append("; ");
+                cmd.append("pm grant ").append(t.pkg).append(' ').append(perm);
+            }
+        }
+        if (cmd.length() == 0) return;
+        android.util.Log.i("AuraXuper", "granting: " + cmd);
+        StaleSessions.runCommand(c, cmd.toString());
+    }
+
     static Target target(String pkg) {
         for (Target t : TARGETS) if (t.pkg.equals(pkg)) return t;
         return null;
@@ -148,6 +180,8 @@ final class XuperApps {
      * second for Crystal Clear), so call it off the main thread; the answer is remembered until the app changes.
      */
     static String installedVersion(Context c, Target t) {
+        // Tests only: `setprop persist.aura.prueba.xuper <package>` makes that app look changed (clear it afterwards).
+        if (t.pkg.equals(SystemInfo.prop("persist.aura.prueba.xuper").trim())) return "4.40.0";
         PackageInfo pi;
         try {
             pi = c.getPackageManager().getPackageInfo(t.pkg, 0);

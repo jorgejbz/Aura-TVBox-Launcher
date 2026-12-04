@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English for the notices the box shows over other apps (everything else in Aura is in Spanish). -->
+<resources>
+    <string name="mouse_on">Mouse mode on: move the pointer with the arrows and click with OK. Press the mouse button again to exit.</string>
+    <string name="mouse_off">Mouse mode off: the arrows work as usual again.</string>
+</resources>

@@ -33,6 +33,64 @@ final class BoxCare {
     static final String MSG_ADDONS = "Hola, soy cliente de Aura TVBox y necesito los addons de Stremio.";
 
     /** t.me link that opens the chat with {@code message} already written. */
+    /** The support message with this box's code, so the owner knows which box writes. */
+    static String supportMessage(Context c) {
+        String code = boxCode(c);
+        return code == null ? MSG_SUPPORT : MSG_SUPPORT + " El código de mi caja es " + code + ".";
+    }
+
+    private static String boxCode;
+
+    /**
+     * The box's code, the same one preparar.ps1 gives it (logs/cajas/<ID>): chip + the first 8 hex of
+     * sha256("source:value") of the first good serial (processor, Android, Wi-Fi MAC, Ethernet MAC).
+     * E.g. RK3228A-603d8dda. Null if none can be read.
+     */
+    static synchronized String boxCode(Context c) {
+        if (boxCode != null) return boxCode;
+        String cpuinfo = readAll("/proc/cpuinfo");
+        if (cpuinfo == null) cpuinfo = "";
+        String chip = "";
+        String serial = "";
+        for (String line : cpuinfo.split("\n")) {
+            String l = line.trim();
+            int colon = l.indexOf(':');
+            if (colon < 0) continue;
+            String key = l.substring(0, colon).trim().toLowerCase(java.util.Locale.ROOT);
+            String value = l.substring(colon + 1).trim();
+            if (chip.isEmpty() && key.equals("hardware")) {
+                String[] parts = value.split("\\s+");
+                chip = parts[parts.length - 1];
+            } else if (serial.isEmpty() && key.equals("serial")) {
+                serial = value;
+            }
+        }
+        if (chip.isEmpty()) chip = SystemInfo.prop("ro.board.platform");
+        chip = chip == null ? "" : chip.replaceAll("[^A-Za-z0-9]", "").toUpperCase(java.util.Locale.ROOT);
+        if (chip.isEmpty()) chip = "TVBOX";
+        String[][] sources = {
+                {"cpu", serial},
+                {"android", SystemInfo.prop("ro.serialno")},
+                {"wlan", readLine("/sys/class/net/wlan0/address")},
+                {"eth", readLine("/sys/class/net/eth0/address")}};
+        for (String[] s : sources) {
+            String v = s[1] == null ? "" : s[1].trim().toLowerCase(java.util.Locale.ROOT);
+            if (v.matches("^(|0+|unknown|0123456789abcdef|1234567890abcdef)$") || v.contains("no such")
+                    || v.contains("not found") || v.equals("02:00:00:00:00:00")) continue;
+            try {
+                byte[] h = java.security.MessageDigest.getInstance("SHA-256")
+                        .digest((s[0] + ":" + v).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                StringBuilder hex = new StringBuilder();
+                for (int i = 0; i < 4; i++) hex.append(String.format(java.util.Locale.ROOT, "%02x", h[i] & 0xff));
+                boxCode = chip + "-" + hex;
+                return boxCode;
+            } catch (java.security.NoSuchAlgorithmException e) {
+                return null;
+            }
+        }
+        return null;
+    }
+
     static String telegramLink(String message) {
         try {
             return "https://t.me/" + TELEGRAM_USER + "?text=" + URLEncoder.encode(message, "UTF-8").replace("+", "%20");

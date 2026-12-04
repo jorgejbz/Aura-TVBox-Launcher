@@ -169,13 +169,97 @@ public final class HomeActivity extends Activity implements Card.Listener {
         @Override
         public void run() {
             updateStatus();
-            checkInternet();
+            if (!preparing()) checkInternet();
             pollNews();
+            // The clock again every 6 hours while the box stays on (Android's own check is once a day).
+            if (!preparing() && online()) {
+                final Context app = getApplicationContext();
+                catalog.execute(() -> ClockFix.runIfStale(app, 6 * 60 * 60_000L));
+            }
             main.postDelayed(this, 60_000);
         }
     };
     /** Connected to the modem but the internet does not answer (checked once a minute while home is visible). */
     private volatile boolean internetDown;
+
+    // ---------------------------------------------------------------- "Preparando tu caja…"
+    /** Just switched on: network and clock are not ready yet (apps would fail, e.g. HTTPS with a 1969 clock). */
+    private static final int PREP_NET = 1, PREP_CLOCK = 2, PREP_DONE = 3;
+    private static volatile int prepStep;
+    /** Only right after switching on; later network trouble is the normal status line's job. */
+    private static final long PREP_WINDOW_MS = 10 * 60_000L, PREP_MAX_MS = 3 * 60_000L;
+    private static boolean prepStarted;
+    /** "✓ Tu caja está lista" stays this long in the header. */
+    private long prepDoneAt = -1;
+    /** The app chosen while the box was getting ready: opens by itself when ready. */
+    private Runnable pendingLaunch;
+    private AlertDialog prepDialog;
+    /** The heat reset found at start (°C), for the warning's text. */
+    private int heatResetTemp = -1;
+
+    private boolean preparing() {
+        return prepStep == PREP_NET || prepStep == PREP_CLOCK;
+    }
+
+    /** Worker thread: waits for a network, then sets the clock; gives up quietly after three minutes. */
+    private void prepare(Context app) {
+        long start = android.os.SystemClock.elapsedRealtime();
+        while (android.os.SystemClock.elapsedRealtime() - start < PREP_MAX_MS) {
+            if (!online()) {
+                setPrep(PREP_NET);
+            } else {
+                setPrep(PREP_CLOCK);
+                if (ClockFix.state() != ClockFix.OK) ClockFix.run(app);
+                if (ClockFix.ready()) break;
+            }
+            try {
+                Thread.sleep(online() ? 5000 : 2000);
+            } catch (InterruptedException e) {
+                break;
+            }
+        }
+        setPrep(PREP_DONE);
+    }
+
+    private void setPrep(int step) {
+        if (prepStep == step) return;
+        boolean wasPreparing = preparing();
+        prepStep = step;
+        main.post(() -> {
+            if (isDestroyed()) return;
+            if (step == PREP_DONE && wasPreparing) {
+                prepDoneAt = android.os.SystemClock.elapsedRealtime();
+                main.postDelayed(this::updateStatus, 4500);
+                internetDown = false;
+                checkInternet();
+                if (prepDialog != null && prepDialog.isShowing()) prepDialog.dismiss();
+                Runnable go = pendingLaunch;
+                pendingLaunch = null;
+                if (go != null) go.run();
+            }
+            updateStatus();
+        });
+    }
+
+    /** "Tu caja se está preparando": the app opens by itself when ready, or now with "Abrir ya". */
+    private void askToWait(CharSequence label, Runnable open) {
+        pendingLaunch = open;
+        if (prepDialog != null && prepDialog.isShowing()) prepDialog.dismiss();
+        prepDialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.prep_wait_title)
+                .setMessage(getString(prepStep == PREP_NET ? R.string.prep_wait_net : R.string.prep_wait_clock, label))
+                .setPositiveButton(R.string.prep_wait_now, (d, w) -> {
+                    Runnable go = pendingLaunch;
+                    pendingLaunch = null;
+                    if (go != null) go.run();
+                })
+                .setNegativeButton(R.string.prep_wait_cancel, (d, w) -> pendingLaunch = null)
+                .setOnCancelListener(d -> pendingLaunch = null)
+                .show();
+        android.widget.Button neg = prepDialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        if (neg != null) neg.requestFocus();
+        if (prepDialog.getWindow() != null) prepDialog.getWindow().setLayout(Ui.u(600), -2);
+    }
 
     /** Off the main thread: a tiny HTTPS request to Google's connectivity check (no data about the box). */
     private void checkInternet() {
@@ -258,10 +342,31 @@ public final class HomeActivity extends Activity implements Card.Listener {
                     android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goToTop);
         }
         reload();
-        // Once per boot, until the user ticks "No volver a mostrar" (RecommendationsActivity decides).
-        if (RecommendationsActivity.dueAtStart(this)) main.postDelayed(() -> openRecommendations(false, false), 700);
-        // Once per boot, a minute in (after the start-up rush): frees space left by abandoned root/adb installs.
         final Context app = getApplicationContext();
+        // Just switched on: "Preparando tu caja…" until there is a network and the clock is right.
+        if (!prepStarted) {
+            prepStarted = true;
+            if (android.os.SystemClock.elapsedRealtime() < PREP_WINDOW_MS) {
+                prepStep = PREP_NET;
+                new Thread(() -> prepare(app), "aura-preparar").start();
+            } else {
+                prepStep = PREP_DONE;
+                new Thread(() -> ClockFix.runIfStale(app, 0), "aura-hora").start();
+            }
+        }
+        // First time ever: the welcome (remote, internet, clock, a short tour); it opens the guide at the end.
+        // Otherwise once per boot the guide, until the user ticks "No volver a mostrar".
+        if (WelcomeActivity.due(this)) {
+            RecommendationsActivity.dueAtStart(this); // Counted as shown: the welcome opens it itself.
+            main.postDelayed(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                startActivity(new Intent(this, WelcomeActivity.class));
+                overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+            }, 500);
+        } else if (RecommendationsActivity.dueAtStart(this)) {
+            main.postDelayed(() -> openRecommendations(false, false), 700);
+        }
+        // Once per boot, a minute in (after the start-up rush): frees space left by abandoned root/adb installs.
         main.postDelayed(() -> new Thread(() -> StaleSessions.run(app), "aura-limpieza").start(), 60_000);
         // "Mejoras del sistema": close ADB if an upgrade opened it before rebooting; then, once per Aura
         // version, offer what an earlier-prepared box is missing (1080p, settings and keyboard style...).
@@ -307,7 +412,11 @@ public final class HomeActivity extends Activity implements Card.Listener {
             });
         }, "aura-horario").start();
         new Thread(() -> {
-            if (BoxCare.recordBootAndCheckHeat(app)) main.post(() -> {
+            // The chip's own heat reset (last reading before this boot was very hot), or several restarts in a row.
+            int hot = HeatGuard.hotResetBeforeThisBoot(app);
+            boolean repeated = BoxCare.recordBootAndCheckHeat(app);
+            if (hot > 0 || repeated) main.post(() -> {
+                heatResetTemp = hot;
                 heatPending = true;
                 showNoticeIfHome();
             });
@@ -331,8 +440,16 @@ public final class HomeActivity extends Activity implements Card.Listener {
         super.onStart();
         // The remote's buttons: on again if a force-stop (Ajustes or a tool) switched their service off.
         KeyMap.ensureService(this);
+        // ... and running: after Aura's process is killed Android 7 may leave it enabled but dead (no button works).
+        KeyMap.reviveService(this);
         // Coming back from another app (not from one of Aura's own screens, nor the very first start).
         if (!firstStart && !ownScreen) checkNightOnReturn();
+        // Back on the home screen: a Xuper changed while away (the user updated it from inside the app) is asked
+        // about now, not only at start-up.
+        if (!firstStart) {
+            final Context xApp = getApplicationContext();
+            main.postDelayed(() -> new Thread(() -> checkXupers(xApp), "aura-xupers").start(), 1_500);
+        }
         // Best HDMI mode for this TV (a different TV may have been plugged in); only acts when it is not already.
         final Context hdmiApp = getApplicationContext();
         main.postDelayed(() -> new Thread(() -> BoxCare.ensureBestHdmi(hdmiApp), "aura-hdmi").start(),
@@ -587,6 +704,11 @@ public final class HomeActivity extends Activity implements Card.Listener {
         pills.setClipChildren(false);
         final TextView guide = pill(R.string.recs_button, R.string.recs_button_desc,
                 () -> openRecommendations(true, false));
+        TextView tutorials = pill(R.string.tut_button, R.string.tut_button_desc, () -> {
+            if (isFinishing() || isDestroyed()) return;
+            startActivity(new Intent(this, TutorialsActivity.class));
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        });
         TextView care = pill(R.string.care_button, R.string.care_button_desc,
                 () -> openRecommendations(true, true));
         TextView hours = pill(R.string.sched_button, R.string.sched_button_desc, () -> {
@@ -607,7 +729,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
         ub.setStroke(Math.max(1, Ui.u(1)), 0x99FFB74D);
         updatePill.setOnFocusChangeListener(wrapAmber(updatePill, ub, updatePill.getOnFocusChangeListener()));
         updatePill.setVisibility(View.GONE);
-        TextView[] all = {guide, care, hours, updatePill};
+        TextView[] all = {guide, tutorials, care, hours, updatePill};
         for (int i = 0; i < all.length; i++) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
             if (i > 0) lp.leftMargin = Ui.u(10);
@@ -679,15 +801,20 @@ public final class HomeActivity extends Activity implements Card.Listener {
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
-    /** Worker thread: remembers the first Xuper whose version is not the recommended one (once per version per boot). */
+    /**
+     * Worker thread: remembers the first Xuper whose version is not the recommended one. Asked once per version per
+     * boot: "Ahora no" is respected until the next start, a different version is asked about again.
+     */
     private void checkXupers(Context app) {
+        XuperApps.grantStorage(app); // Their first start would otherwise ask the owner for access to files.
         android.content.SharedPreferences p = app.getSharedPreferences("xuper_guard", MODE_PRIVATE);
         int boot = BoxCare.bootCount(app);
         for (XuperApps.Target t : XuperApps.TARGETS) {
             String have = XuperApps.installedVersion(app, t);
             if (have == null || have.equals(t.recommended)) continue;
             String key = t.pkg + ":" + have;
-            if (p.getString("shown", "").equals(boot + "|" + key)) continue;
+            boolean test = !SystemInfo.prop("persist.aura.prueba.xuper").trim().isEmpty(); // XuperApps: every time
+            if (!test && p.getString("shown", "").equals(boot + "|" + key)) continue;
             p.edit().putString("shown", boot + "|" + key).apply();
             main.post(() -> {
                 xuperChanged = t;
@@ -707,7 +834,8 @@ public final class HomeActivity extends Activity implements Card.Listener {
                 .setTitle(getString(R.string.guard_title, name))
                 .setMessage(getString(R.string.guard_text, name, have, t.recommended))
                 .setPositiveButton(getString(R.string.guard_fix, t.recommended), (d, w) -> startActivity(
-                        new Intent(this, ReinstallActivity.class).putExtra(ReinstallActivity.EXTRA_PKG, t.pkg)))
+                        new Intent(this, ReinstallActivity.class).putExtra(ReinstallActivity.EXTRA_PKG, t.pkg)
+                                .putExtra(ReinstallActivity.EXTRA_NOW, true)))
                 .setNegativeButton(R.string.update_later, null)
                 .setOnDismissListener(d -> main.post(this::showNoticeIfHome))
                 .show();
@@ -850,7 +978,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
         row.setGravity(Gravity.CENTER_VERTICAL);
         int pad = Ui.u(24);
         row.setPadding(pad, Ui.u(8), pad, Ui.u(4));
-        QrCode qr = QrCode.encode(BoxCare.telegramLink(BoxCare.MSG_SUPPORT));
+        QrCode qr = QrCode.encode(BoxCare.telegramLink(BoxCare.supportMessage(this)));
         if (qr != null) {
             android.widget.ImageView img = new android.widget.ImageView(this);
             android.graphics.drawable.BitmapDrawable bd =
@@ -925,9 +1053,10 @@ public final class HomeActivity extends Activity implements Card.Listener {
 
     private void showHeatWarning() {
         heatPending = false;
+        boolean hot = heatResetTemp > 0;
         dialog = new AlertDialog.Builder(this)
-                .setTitle(R.string.heat_title)
-                .setMessage(R.string.heat_text)
+                .setTitle(hot ? R.string.heat_reset_title : R.string.heat_title)
+                .setMessage(hot ? getString(R.string.heat_reset_text, heatResetTemp) : getString(R.string.heat_text))
                 .setPositiveButton(R.string.heat_ok, null)
                 .setNeutralButton(R.string.care_button, (d, w) -> openRecommendations(true, true))
                 .setOnDismissListener(d -> main.post(this::showNoticeIfHome))
@@ -1378,7 +1507,10 @@ public final class HomeActivity extends Activity implements Card.Listener {
         if (card.entry.key.equals("tile:info")) showSystemInfo();
         else if (card.entry.key.equals("tile:keys")) showKeyMap();
         else if (card.entry.key.equals("tile:update")) startActivity(new Intent(this, UpdateActivity.class));
-        else launch(card.entry.intent, card.entry.label, card.face);
+        else if (preparing() && card.entry.isApp()) {
+            final Entry e = card.entry;
+            askToWait(e.label, () -> launch(e.intent, e.label, null));
+        } else launch(card.entry.intent, card.entry.label, card.face);
     }
 
     // ---------------------------------------------------------------- remote buttons
@@ -1555,6 +1687,15 @@ public final class HomeActivity extends Activity implements Card.Listener {
         freeBtn.setId(View.generateViewId());
         list.addView(freeBtn, margins(0, 8, 0, 0));
         infoRow(right, R.string.info_display, SystemInfo.display(this), null);
+        int temp = HeatGuard.temperature();
+        if (temp > 0) {
+            int max = HeatGuard.maxThisBoot(this);
+            String t = getString(R.string.info_temp_value, temp) + (max > temp ? "  ·  " + getString(R.string.info_temp_max, max) : "");
+            infoRow(right, R.string.info_temp, t, getString(temp >= HeatGuard.WARN ? R.string.info_temp_hot
+                    : temp >= 95 ? R.string.info_temp_warm : R.string.info_temp_ok));
+        }
+        String code = BoxCare.boxCode(this);
+        if (code != null) infoRow(right, R.string.info_code, code, null);
         infoRow(right, R.string.info_ip, SystemInfo.ipAddress(this), null);
         // Which boxes still need Actualizar-Aura-TVBox.bat: the /system copy decides the install permission.
         String mine = SystemInfo.auraVersion(this), sys = SystemInfo.auraSystemVersion(this);
@@ -1796,6 +1937,16 @@ public final class HomeActivity extends Activity implements Card.Listener {
             else net = ni.getTypeName();
         }
         boolean linked = ni != null && ni.isConnected();
+        if (preparing() || (prepDoneAt >= 0 && android.os.SystemClock.elapsedRealtime() - prepDoneAt < 4000)) {
+            boolean done = !preparing();
+            int msg = done ? R.string.prep_done : prepStep == PREP_NET ? R.string.prep_net : R.string.prep_clock;
+            android.text.SpannableString s = new android.text.SpannableString(getString(msg));
+            s.setSpan(new android.text.style.ForegroundColorSpan(done ? 0xFF7BD88F : Ui.ACCENT), 0, s.length(), 0);
+            s.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, s.length(), 0);
+            status.setText(s);
+            status.setAlpha(1f);
+            return;
+        }
         if (!linked || internetDown) {
             // No network, or connected to the modem but with no internet: say it clearly, in red.
             // Say what to check: nothing connected (choose a Wi-Fi in Red), a Wi-Fi without internet, or the cable.

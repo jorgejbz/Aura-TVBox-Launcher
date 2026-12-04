@@ -357,7 +357,9 @@ public final class RecommendationsActivity extends Activity {
     private View supportCard(String letter) {
         LinearLayout s = section(letter, 0xFF2AABEE, "Soporte", null, null, null);
         paragraph(s, "¿Tienes dudas o algún problema con tu TV Box? Escríbeme por Telegram a @jorge_jbz.");
-        qrRow(s, BoxCare.MSG_SUPPORT, "Escanéalo con la cámara de tu celular: se abrirá Telegram con un mensaje listo para enviar.");
+        String code = BoxCare.boxCode(this);
+        if (code != null) codeLine(s, code);
+        qrRow(s, BoxCare.supportMessage(this), "Escanéalo con la cámara de tu celular: se abrirá Telegram con un mensaje listo para enviar (ya incluye el código de tu caja).");
         return s;
     }
 
@@ -463,8 +465,11 @@ public final class RecommendationsActivity extends Activity {
         LinearLayout s = section("2", 0xFFFF8A65, "Temperatura", null, null, null);
         paragraph(s, "Mantenla en un lugar que no esté cerrado para evitar el sobrecalentamiento: nada de cajones ni muebles cerrados.");
         warning(s, "Si se calienta",
-                "En dado caso de que se caliente la TV Box verás pequeños reinicios. Desconéctala, espera a que se enfríe y vuelve a conectarla.");
+                "Si se calienta demasiado, la TV Box se reinicia sola para protegerse, y si pasa seguido puede dañarse la información guardada. Aura te avisará antes con un mensaje arriba a la derecha: en cuanto lo veas, pausa lo que estés viendo unos minutos o desconéctala hasta que se enfríe.");
         bullets(s,
+                "Las películas largas son lo que más la calienta: si la ves por horas, procura que esté bien ventilada.",
+                "Apágala o desconéctala cuando no la uses; apagada se enfría por completo en unos 20 minutos.",
+                "Ayuda mucho ponerla de lado o sobre algo que deje pasar el aire por debajo.",
                 "Deja espacio libre a su alrededor y no la tapes.",
                 "No la pongas encima de aparatos que calientan (módem, decodificador, consola) ni pegada a las rejillas de la TV.",
                 "Evita el sol directo.");
@@ -632,6 +637,8 @@ public final class RecommendationsActivity extends Activity {
     private void steps(LinearLayout s, String... items) {
         for (int i = 0; i < items.length; i++) {
             LinearLayout row = new LinearLayout(this);
+            // Aligned by baseline the circle drops a few pixels and a one-line step cuts off its bottom.
+            row.setBaselineAligned(false);
             TextView n = Ui.text(this, 12, Ui.medium, 1f);
             n.setText(String.valueOf(i + 1));
             n.setGravity(Gravity.CENTER);
@@ -665,6 +672,27 @@ public final class RecommendationsActivity extends Activity {
         box.addView(t);
         box.addView(body(text, 0.92f), margins(0, 7, 0, 0));
         s.addView(box, margins(0, 16, 0, 0));
+    }
+
+    /** "Código de tu caja: RK3228A-603d8dda", large enough to read out over the phone. */
+    private void codeLine(LinearLayout s, String code) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView label = Ui.text(this, 14, Ui.regular, 0.7f);
+        label.setText("Código de tu caja:");
+        row.addView(label);
+        TextView value = Ui.text(this, 17, Ui.medium, 1f);
+        value.setText(code);
+        value.setLetterSpacing(0.04f);
+        value.setPadding(Ui.u(10), Ui.u(4), Ui.u(10), Ui.u(4));
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0x262AABEE);
+        d.setCornerRadius(Ui.uf(10));
+        value.setBackground(d);
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(-2, -2);
+        vlp.leftMargin = Ui.u(10);
+        row.addView(value, vlp);
+        s.addView(row, margins(0, 12, 0, 0));
     }
 
     /** A highlighted fact (blue), e.g. the Telegram device limit. */

@@ -41,6 +41,14 @@
         android:name="android.permission.UPDATE_APP_OPS_STATS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- 1.5 ClockFix: right date, time and Mexican zone from the first minute (privileged; root adbd otherwise). -->
+    <uses-permission
+        android:name="android.permission.SET_TIME"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.SET_TIME_ZONE"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- Android 11+ package visibility: a launcher must see every launchable app. -->
     <queries>
         <intent>
@@ -258,6 +266,23 @@
             android:exported="false"
             android:label="@string/xr_title"
             android:launchMode="singleTop"
+            android:theme="@style/Theme.Aura.Transparent" />
+
+        <!-- 1.5: the first switch-on (remote, internet, clock, a short tour). -->
+        <activity
+            android:name=".WelcomeActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <!-- 1.5: "Tutoriales", short videos from the internet in a floating window. -->
+        <activity
+            android:name=".TutorialsActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/tut_button"
             android:theme="@style/Theme.Aura.Transparent" />
 
         <!-- Nightly: installs newer versions of the box's apps from the online folder. -->

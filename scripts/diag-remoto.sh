@@ -50,7 +50,7 @@ fi
 echo "##INSTALLERS"
 # Third-party apps allowed to install other apps silently.
 for pkg in $(pm list packages -3 | cut -d: -f2); do
-    dumpsys package "$pkg" | grep -q 'android.permission.INSTALL_PACKAGES: granted=true' && echo "$pkg"
+    dumpsys package "$pkg" | grep 'android.permission.INSTALL_PACKAGES: granted=true' >/dev/null && echo "$pkg"
 done
 
 echo "##LISTEN"

@@ -27,6 +27,8 @@ public final class ReinstallActivity extends Activity {
     private static final int REQ_UNINSTALL = 7;
     /** Opened from the start-up warning for one app: skip the list and ask about that app. */
     static final String EXTRA_PKG = "pkg";
+    /** With EXTRA_PKG: the user already said yes (the home screen's version notice), so download right away. */
+    static final String EXTRA_NOW = "now";
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private Future<?> job;
@@ -51,7 +53,15 @@ public final class ReinstallActivity extends Activity {
             final android.content.Context app = getApplicationContext();
             worker.execute(() -> {
                 String have = XuperApps.installedVersion(app, only);
-                ui(() -> confirm(only, have));
+                boolean now = getIntent().getBooleanExtra(EXTRA_NOW, false) && !only.recommended.equals(have);
+                ui(() -> {
+                    if (now) {
+                        target = only;
+                        startDownload();
+                    } else {
+                        confirm(only, have);
+                    }
+                });
             });
         } else {
             choose();

@@ -122,8 +122,8 @@
     <string name="notice_restart">Si a tu TV Box le faltan mejoras del sistema, se instalan solas después de actualizar Aura y la TV Box se reinicia una vez (1 o 2 minutos).</string>
     <string name="notice_hint">Si eliges «Más tarde», puedes actualizar cuando quieras con el botón «↑ Aura» de arriba.</string>
     <string name="guard_title">%1$s cambió de versión</string>
-    <string name="guard_text">Tu %1$s ahora es la %2$s. La versión recomendada para su uso es la %3$s.\n\nSi no funciona bien o te pide iniciar sesión, regrésala a la recomendada: tus datos y tu sesión se conservan.</string>
-    <string name="guard_fix">Regresar a la %1$s</string>
+    <string name="guard_text">Tu %1$s ahora es la %2$s, pero la versión recomendada para su uso es la %3$s.\n\n¿Quieres instalar la versión recomendada? Aura la descarga y la instala por ti; tus datos y tu sesión se conservan.</string>
+    <string name="guard_fix">Sí, instalar la %1$s</string>
     <string name="heat_title">Tu TV Box se reinició varias veces</string>
     <string name="heat_text">Se reinició varias veces en poco tiempo. Lo más común es que se haya calentado.\n\nDesconéctala, espera unos minutos a que se enfríe y vuelve a conectarla. Ponla en un lugar ventilado, sin taparla ni encerrarla.</string>
     <string name="heat_ok">Entendido</string>
@@ -268,4 +268,35 @@
     <string name="xr_err_blocked">Android bloqueó la instalación. Tu app quedó como estaba.</string>
     <string name="xr_err_install">No se pudo instalar. Tu app quedó como estaba.</string>
     <string name="xr_err_verify">Android terminó, pero %1$s no quedó en la versión recomendada. Inténtalo de nuevo.</string>
+    <!-- 1.5: "Preparando tu caja…" right after switching on (HomeActivity). -->
+    <string name="prep_net">Preparando tu caja  ·  Conectando a internet…</string>
+    <string name="prep_clock">Preparando tu caja  ·  Poniendo la fecha y hora…</string>
+    <string name="prep_done">✓  Tu caja está lista</string>
+    <string name="prep_wait_title">Tu caja se está preparando</string>
+    <string name="prep_wait_net">Todavía se está conectando a internet. %1$s se abrirá sola en cuanto esté lista (unos segundos).\n\nSi usas Wi-Fi y no se conecta, elige tu red en «Red».</string>
+    <string name="prep_wait_clock">Está poniendo la fecha y hora; sin ellas las apps no cargan bien. %1$s se abrirá sola en cuanto esté lista (unos segundos).</string>
+    <string name="prep_wait_now">Abrir ya</string>
+    <string name="prep_wait_cancel">Esperar aquí</string>
+
+    <!-- 1.5: heat (HeatGuard). -->
+    <string name="heat_banner_title">Tu TV Box está caliente (%1$d °C)</string>
+    <string name="heat_banner_text">Si sigue subiendo, se reiniciará sola para protegerse. Pausa unos minutos o ponla en un lugar más ventilado.</string>
+    <string name="heat_banner_urgent_title">¡Muy caliente! (%1$d °C)</string>
+    <string name="heat_banner_urgent_text">Está a punto de reiniciarse para protegerse. Pausa lo que estás viendo y deja que se enfríe unos minutos.</string>
+    <string name="heat_reset_title">Tu TV Box se reinició por calor</string>
+    <string name="heat_reset_text">Llegó a %1$d °C y se reinició sola para protegerse. Si se calienta seguido, puede llegar a dañarse la información guardada en la caja.\n\nPara que no vuelva a pasar: ponla en un lugar ventilado, sin taparla ni encerrarla, lejos del módem y de la TV. Si ves películas largas, ayuda ponerla de lado o sobre algo que deje pasar el aire por debajo.</string>
+    <string name="info_temp">Temperatura</string>
+    <string name="info_temp_value">%1$d °C</string>
+    <string name="info_temp_max">máx. %1$d °C</string>
+    <string name="info_temp_ok">Normal</string>
+    <string name="info_temp_warm">Tibia: normal mientras ves videos</string>
+    <string name="info_temp_hot">Caliente: déjala enfriar unos minutos</string>
+    <string name="info_code">Código de tu caja (para soporte)</string>
+
+    <!-- 1.5: tutorials (TutorialsActivity). -->
+    <string name="tut_button">Tutoriales</string>
+    <string name="tut_button_desc">Videos cortos que te enseñan a usar tu TV Box</string>
+    <!-- Remote's mouse button (MouseMode): the firmware's own notices are in English only. -->
+    <string name="mouse_on">Modo mouse activado: mueve el puntero con las flechas y da clic con OK. Presiona otra vez el botón del mouse para salir.</string>
+    <string name="mouse_off">Modo mouse desactivado: las flechas vuelven a funcionar normal.</string>
 </resources>

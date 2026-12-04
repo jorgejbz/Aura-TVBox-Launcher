@@ -119,6 +119,38 @@ final class KeyMap {
         return s.equals(String.valueOf(code)) ? "Botón " + code : s + " (" + code + ")";
     }
 
+    /**
+     * The service is in the enabled list but not running in this process: Aura's process was killed and Android did
+     * not bring the service back, so every remote button is swallowed. After a short wait (a normal restart takes
+     * less), take it out of the list and put it back, which makes Android bind it again.
+     */
+    static void reviveService(Context c) {
+        final Context app = c.getApplicationContext();
+        if (KeyMapService.alive || !serviceEnabled(app)) return;
+        if (app.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        h.postDelayed(() -> {
+            if (KeyMapService.alive || !serviceEnabled(app)) return;
+            String me = new ComponentName(app, KeyMapService.class).flattenToString();
+            String cur = Settings.Secure.getString(app.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            StringBuilder others = new StringBuilder();
+            for (String s : cur.split(":")) {
+                if (s.isEmpty() || s.equalsIgnoreCase(me)) continue;
+                if (others.length() > 0) others.append(':');
+                others.append(s);
+            }
+            android.util.Log.w("AuraKeys", "button service enabled but dead: binding it again");
+            Settings.Secure.putString(app.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                    others.toString());
+            final String back = others.length() == 0 ? me : others + ":" + me;
+            h.postDelayed(() -> {
+                Settings.Secure.putString(app.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, back);
+                Settings.Secure.putInt(app.getContentResolver(), Settings.Secure.ACCESSIBILITY_ENABLED, 1);
+            }, 600);
+        }, 4000);
+    }
+
     static boolean serviceEnabled(Context c) {
         String enabled = Settings.Secure.getString(c.getContentResolver(),
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
