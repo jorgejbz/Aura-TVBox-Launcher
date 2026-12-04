@@ -170,11 +170,7 @@
     <string name="sp_client">Dejar lista para el cliente</string>
     <string name="sp_client_sub">La próxima vez que se encienda empieza como nueva, sin formatear</string>
     <string name="sp_client_q">¿Dejar la TV Box lista para el cliente?</string>
-    <string name="sp_client_msg">La próxima vez que se encienda, Aura mostrará la bienvenida como en una caja nueva: el cliente enlaza su control y elige su Wi-Fi. Al terminar, el ADB se cierra solo.
-
-Se olvidan las redes Wi-Fi guardadas. Las apps, sus actualizaciones y Aura se quedan como están.
-
-Después, desconecta la TV Box sin volver a abrir nada.</string>
+    <string name="sp_client_msg">La próxima vez que se encienda, Aura mostrará la bienvenida como en una caja nueva: el cliente enlaza su control y elige su Wi-Fi. Al terminar, el ADB se cierra solo.\n\nSe olvidan las redes Wi-Fi guardadas. Las apps, sus actualizaciones y Aura se quedan como están.\n\nDespués, desconecta la TV Box sin volver a abrir nada.</string>
     <string name="sp_client_yes">Dejar lista</string>
     <string name="sp_client_done">Lista para el cliente</string>
     <string name="sp_client_done_msg">Ya puedes desconectar la TV Box. Cuando el cliente la encienda verá la bienvenida.</string>
