@@ -382,9 +382,20 @@ public final class HomeActivity extends Activity implements Card.Listener {
         }, "aura-esenciales").start(), 120_000);
         // Three minutes in (after the cleanup and the essential apps, which also use the box's adbd): the Aura in
         // /system becomes this one if an update left it older, so a factory reset keeps the newest Aura. No restart.
+        // The copy is light (one 400 KB file), so only a box at the warning heat waits; and it is retried every
+        // 5 minutes for an hour, because the box's adbd serves one connection at a time (a PC connected to it,
+        // the cleanup or the essential apps make a try fail) and an update must not stay out of /system until
+        // the next start: a factory reset would bring the older Aura back (192.168.101.27, 2026-12-04).
         main.postDelayed(() -> new Thread(() -> {
+            for (int i = 0; i < 12; i++) {
+                if (HeatGuard.waitCool(HeatGuard.WARN, 10 * 60_000L) && SystemUpgrade.syncAuraCopy(app)) break;
+                try {
+                    Thread.sleep(5 * 60_000L);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
             if (!HeatGuard.waitCool(95, 20 * 60_000L)) return; // Next start, then.
-            SystemUpgrade.syncAuraCopy(app);
             SystemUpgrade.dropResourceBackupLater(app); // The 1080p backup, after 5 good starts.
         }, "aura-copia-sistema").start(), 180_000);
         // The owner's "¿No funciona?" news (GitHub), so the button can show its dot without opening it.
