@@ -401,6 +401,9 @@ public final class HomeActivity extends Activity implements Card.Listener {
         // The owner's "¿No funciona?" news (GitHub), so the button can show its dot without opening it.
         // If the news is marked "flotante" for this time of day, it also shows as a floating notice.
         main.postDelayed(() -> new Thread(() -> {
+            // After the clock is confirmed: that also means the network is up (the Wi-Fi can take a while after
+            // a restart, and the first try failed with "Unable to resolve host"), and the hours are real.
+            ClockFix.waitVerified(app, 10 * 60_000L);
             NoticeBoard.refreshIfStale(app, 0);
             final boolean floating = NoticeBoard.floatingNow(app);
             main.post(() -> {

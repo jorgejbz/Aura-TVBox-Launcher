@@ -171,7 +171,7 @@ final class NoticeBoard {
         JSONObject n = news(c);
         if (n == null || !n.optBoolean("flotante", false) || floatingHidden(c, n)) return false;
         long now = System.currentTimeMillis();
-        if (now < 1704067200000L) return false; // Before 2024: clock not set.
+        if (now < 1704067200000L || ClockFix.state() != ClockFix.OK) return false; // Hour not confirmed yet.
         long from = time(n.optString("desde", "")), to = time(n.optString("hasta", ""));
         return (from <= 0 || now >= from) && (to <= 0 || now < to);
     }

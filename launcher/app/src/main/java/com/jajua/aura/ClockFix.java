@@ -57,6 +57,28 @@ final class ClockFix {
         return state == OK || (state == FAILED && plausible());
     }
 
+    /**
+     * Worker thread. Waits (checking against the internet every 30 s, at most maxWaitMs) until the clock is
+     * confirmed right. Notices that depend on the hour go after this: a box without a clock battery starts
+     * with the last time it saved, a plausible date at the wrong hour (the HiSilicon started on "Nov 5, 11:21 p.m."
+     * at 2 p.m. and showed the night notice, 2026-12-04), so "the year looks right" is not enough.
+     */
+    static boolean waitVerified(Context c, long maxWaitMs) {
+        long until = SystemClock.elapsedRealtime() + maxWaitMs;
+        while (state != OK) {
+            if (SystemClock.elapsedRealtime() >= until) return false;
+            runIfStale(c, 30_000);
+            if (state == OK) break;
+            try {
+                Thread.sleep(5_000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
+        return true;
+    }
+
     static boolean plausible() {
         return System.currentTimeMillis() > 1735689600000L; // 2025-01-01
     }

@@ -298,14 +298,8 @@ final class BoxCare {
         int boot = bootCount(c);
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (boot >= 0 && p.getInt(BOOT_SEEN, -1) == boot) return false;
-        for (int i = 0; i < 40 && Calendar.getInstance().get(Calendar.YEAR) < 2025; i++) {
-            try {
-                Thread.sleep(15000);
-            } catch (InterruptedException e) {
-                return false;
-            }
-        }
-        if (Calendar.getInstance().get(Calendar.YEAR) < 2025) return false;
+        // The hour confirmed with the internet, not just a plausible year (see ClockFix.waitVerified).
+        if (!ClockFix.waitVerified(c, 10 * 60_000L)) return false;
         long bootAt = System.currentTimeMillis() - SystemClock.elapsedRealtime();
         List<Long> boots = new ArrayList<>();
         for (String s : p.getString(BOOTS, "").split(",")) {
@@ -343,14 +337,8 @@ final class BoxCare {
         int boot = bootCount(c);
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (boot >= 0 && p.getInt("night_seen", -1) == boot) return false;
-        for (int i = 0; i < 40 && Calendar.getInstance().get(Calendar.YEAR) < 2025; i++) {
-            try {
-                Thread.sleep(15000);
-            } catch (InterruptedException e) {
-                return false;
-            }
-        }
-        if (Calendar.getInstance().get(Calendar.YEAR) < 2025) return false;
+        // The hour confirmed with the internet, not just a plausible year (see ClockFix.waitVerified).
+        if (!ClockFix.waitVerified(c, 10 * 60_000L)) return false;
         if (boot >= 0) p.edit().putInt("night_seen", boot).apply();
         return !nightHidden(c) && inHours(from, to);
     }
@@ -358,7 +346,7 @@ final class BoxCare {
     /** Inside [from, to) hours right now, with a real clock (e.g. 19-8 across midnight). */
     static boolean inHours(int from, int to) {
         Calendar now = Calendar.getInstance();
-        if (now.get(Calendar.YEAR) < 2025) return false;
+        if (now.get(Calendar.YEAR) < 2025 || ClockFix.state() != ClockFix.OK) return false;
         int h = now.get(Calendar.HOUR_OF_DAY);
         return from > to ? (h >= from || h < to) : (h >= from && h < to);
     }
