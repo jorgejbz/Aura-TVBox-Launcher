@@ -549,6 +549,20 @@ public final class WelcomeActivity extends Activity {
             v.animate().scaleX(has ? 1.06f : 1f).scaleY(has ? 1.06f : 1f).setDuration(150).start();
         });
         b.setOnClickListener(v -> action.run());
+        // The focused button grows 6 %: its containers must not clip it (the left edge of "Elegir mi Wi-Fi" was
+        // cut off, 192.168.101.27, 2026-12-04).
+        b.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                for (android.view.ViewParent p = v.getParent(); p instanceof android.view.ViewGroup; p = p.getParent()) {
+                    ((android.view.ViewGroup) p).setClipChildren(false);
+                    ((android.view.ViewGroup) p).setClipToPadding(false);
+                }
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {}
+        });
         return b;
     }
 
