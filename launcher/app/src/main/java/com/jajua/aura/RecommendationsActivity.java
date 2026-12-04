@@ -69,6 +69,11 @@ public final class RecommendationsActivity extends Activity {
      * True once per boot (the first time Aura's home opens) unless the user turned it off. Aura's process
      * can be killed and restarted many times a day on a 1 GB box; that must not bring the screen back.
      */
+    /** "Dejar lista para el cliente": shown again at the next start, even if the seller hid it. */
+    static void showAgain(Context c) {
+        prefs(c).edit().remove(HIDE).remove(SHOWN_BOOT).commit();
+    }
+
     static boolean dueAtStart(Context c) {
         SharedPreferences p = prefs(c);
         if (p.getBoolean(HIDE, false)) return false;

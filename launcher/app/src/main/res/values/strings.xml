@@ -167,6 +167,18 @@
     <string name="sp_restart_q">¿Reiniciar la TV Box?</string>
     <string name="sp_restart_msg">Se apagará y volverá a encender sola en menos de un minuto. No se borra nada.</string>
     <string name="sp_restart_yes">Reiniciar</string>
+    <string name="sp_client">Dejar lista para el cliente</string>
+    <string name="sp_client_sub">La próxima vez que se encienda empieza como nueva, sin formatear</string>
+    <string name="sp_client_q">¿Dejar la TV Box lista para el cliente?</string>
+    <string name="sp_client_msg">La próxima vez que se encienda, Aura mostrará la bienvenida como en una caja nueva: el cliente enlaza su control y elige su Wi-Fi. Al terminar, el ADB se cierra solo.
+
+Se olvidan las redes Wi-Fi guardadas. Las apps, sus actualizaciones y Aura se quedan como están.
+
+Después, desconecta la TV Box sin volver a abrir nada.</string>
+    <string name="sp_client_yes">Dejar lista</string>
+    <string name="sp_client_done">Lista para el cliente</string>
+    <string name="sp_client_done_msg">Ya puedes desconectar la TV Box. Cuando el cliente la encienda verá la bienvenida.</string>
+    <string name="sp_client_done_wifi">La bienvenida quedó lista, pero %1$d red(es) Wi-Fi no se pudieron olvidar: bórralas en Red antes de desconectarla.</string>
     <string name="sp_reset">Formatear (restablecer de fábrica)</string>
     <string name="sp_reset_sub">Deja la TV Box como nueva</string>
     <string name="sp_reset_q">¿Formatear la TV Box?</string>

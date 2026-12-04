@@ -82,6 +82,9 @@ public final class SettingsPanel extends Activity {
                 v -> openTv(".about.AboutActivity"));
         p.row(this, icon(R.drawable.ic_settings), getString(R.string.sp_all), getString(R.string.sp_all_sub), null,
                 v -> openTv(".MainSettings"));
+        // Last of all: for the seller, before handing the box over (not something the owner needs).
+        p.row(this, icon(R.drawable.ic_s_restart), getString(R.string.sp_client), getString(R.string.sp_client_sub), null,
+                v -> confirmClient());
 
         network.view.requestFocus();
     }
@@ -156,6 +159,46 @@ public final class SettingsPanel extends Activity {
                         .show())
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    /** For the seller: the next start is the owner's first start, without formatting (apps and updates stay). */
+    private void confirmClient() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.sp_client_q)
+                .setMessage(R.string.sp_client_msg)
+                .setPositiveButton(R.string.sp_client_yes, (d, w) -> {
+                    WelcomeActivity.markForClient(this);
+                    int left = forgetWifi();
+                    Log.i(TAG, "ready for the client; Wi-Fi networks not forgotten: " + left);
+                    new AlertDialog.Builder(this)
+                            .setTitle(R.string.sp_client_done)
+                            .setMessage(left > 0 ? getString(R.string.sp_client_done_wifi, left)
+                                    : getString(R.string.sp_client_done_msg))
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /** Forgets every saved Wi-Fi network; returns how many Android refused to forget. */
+    @SuppressWarnings("deprecation")
+    private int forgetWifi() {
+        WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+        if (wm == null) return 0;
+        int left = 0;
+        try {
+            java.util.List<android.net.wifi.WifiConfiguration> saved = wm.getConfiguredNetworks();
+            if (saved == null) return 0;
+            for (android.net.wifi.WifiConfiguration n : saved) {
+                if (!wm.removeNetwork(n.networkId)) left++;
+            }
+            wm.saveConfiguration();
+        } catch (SecurityException e) {
+            Log.w(TAG, "Wi-Fi networks not forgotten", e);
+            return 1;
+        }
+        return left;
     }
 
     private void factoryReset() {

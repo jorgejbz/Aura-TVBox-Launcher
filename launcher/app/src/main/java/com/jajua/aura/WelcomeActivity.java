@@ -41,6 +41,8 @@ import java.util.Locale;
 public final class WelcomeActivity extends Activity {
     private static final String PREFS = "welcome";
     private static final String DONE = "done";
+    /** Set by Ajustes > "Dejar lista para el cliente": the welcome shows again whatever the boot count. */
+    private static final String FOR_CLIENT = "for_client";
     /** A box just reset in the shop has a low boot count; one in use for weeks does not. */
     private static final int NEW_BOX_BOOTS = 10;
 
@@ -56,12 +58,23 @@ public final class WelcomeActivity extends Activity {
     private long netSince;
     private boolean clockStarted;
 
+    /**
+     * Ajustes > "Dejar lista para el cliente": next start is a first start for its owner. The welcome shows
+     * (remote, Wi-Fi, clock; at its end ADB closes), and the recommendations show again. commit(): the seller
+     * unplugs the box right after.
+     */
+    static void markForClient(Context c) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(FOR_CLIENT, true).putBoolean(DONE, false).commit();
+        RecommendationsActivity.showAgain(c);
+    }
+
     static boolean due(Context c) {
         // Tests only: `setprop persist.aura.bienvenida 1` shows it on every start of Aura ("tour": straight at the
         // last step). Clear it afterwards.
         String test = SystemInfo.prop("persist.aura.bienvenida");
         if ("1".equals(test) || "tour".equals(test)) return true;
         SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (p.getBoolean(FOR_CLIENT, false)) return true;
         if (p.getBoolean(DONE, false)) return false;
         int boot = BoxCare.bootCount(c);
         if (boot >= 0 && boot > NEW_BOX_BOOTS) {
@@ -472,7 +485,7 @@ public final class WelcomeActivity extends Activity {
     }
 
     private void finishWelcome() {
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(DONE, true).apply();
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(DONE, true).remove(FOR_CLIENT).apply();
         // The owner's first use is done: network ADB closes, as Aura > Sistema > Cerrar ADB (after a format these
         // firmwares open it again, and "ADB abierto" would show on the home screen). Before this, the box can still
         // be prepared over ADB. Not with the test welcome (persist.aura.bienvenida): it would cut the PC off.

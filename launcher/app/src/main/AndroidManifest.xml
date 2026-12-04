@@ -30,6 +30,12 @@
     <!-- Ajustes (SettingsPanel): the Wi-Fi name, "Reiniciar" and "Formatear". The last two are only
          granted to a privileged system app; without them the panel opens the TV settings' own screens. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- "Dejar lista para el cliente": forgets the saved Wi-Fi networks (the seller's), so the owner picks theirs.
+         Networks another app saved need OVERRIDE_WIFI_CONFIG, granted to a privileged system app. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission
+        android:name="android.permission.OVERRIDE_WIFI_CONFIG"
+        tools:ignore="ProtectedPermissions" />
     <uses-permission
         android:name="android.permission.REBOOT"
         tools:ignore="ProtectedPermissions" />
