@@ -22,7 +22,8 @@ FIRMWARE = 'TVBOX-20260608-RK28'
 
 # md5 of what boxes prepared before may have now.
 PREINSTALL_OLD = ['93f66a7af2d2d11fe4bb03d17cae9863', '1933ee6ef0a4157985fd48a29d082fcd',
-                  'd3a5230d76eb31f5bd6fc88a36074f28', '2160bc1c1b560b5c1a078c97c284b135']
+                  'd3a5230d76eb31f5bd6fc88a36074f28', '2160bc1c1b560b5c1a078c97c284b135',
+                  'c413fec6ebc19b73f5669375553f3ee6']  # 1.4.2-1.5.4 (installs without heat pauses)
 TVSETTINGS_OLD = ['b2b8a7c5674dab474a61e72b5358cb5a']          # patch_settings.py copy, no theme
 LATINIME_OLD = ['20233f48e01ec8b60b98b2ff87ea8686',            # stock LatinIME (no bind yet)
                 '2aa127bfeb6e1beefb532c25ae1450f3']            # first recoloured test

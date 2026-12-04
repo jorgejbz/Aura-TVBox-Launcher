@@ -60,9 +60,38 @@ done
 [ -e $MARK ] && exit 0
 mylog "first boot after reset: installing apps from $PKGS"
 
+# Gently: the first boot after a reset also has Google Play Services compiling, and six installs in a row with
+# dex2oat on every core took an RK3228A to 112 °C in 3 minutes (192.168.101.27, 2026-12-04; it resets at 120 and
+# its storage fails from ~109). So each app waits until the chip is below COOL °C (at most 5 minutes), and app
+# compiling uses 2 cores for the first 15 minutes of this boot (Google's compile included), then all again.
+COOL=90
+temp() {
+    for s in /sys/devices/11150000.tsadc/temp0_input /sys/class/thermal/thermal_zone0/temp; do
+        [ -r $s ] || continue
+        v=$(cat $s 2>/dev/null)
+        case "$v" in ''|*[!0-9]*) continue ;; esac
+        [ $v -gt 1000 ] && v=$((v / 1000))
+        echo $v
+        return
+    done
+    echo 0
+}
+cool() {
+    n=0
+    while [ $(temp) -ge $COOL ] && [ $n -lt 30 ]; do
+        [ $n -eq 0 ] && mylog "$(temp) C: waiting below $COOL C before $1"
+        sleep 10
+        n=$((n + 1))
+    done
+}
+threads=$(getprop dalvik.vm.dex2oat-threads)
+setprop dalvik.vm.dex2oat-threads 2
+(sleep 900; setprop dalvik.vm.dex2oat-threads "${threads:-$(grep -c ^processor /proc/cpuinfo)}") &
+
 for f in $PKGS/*.apk; do
     [ -f "$f" ] || continue
-    mylog "install $f: $(pm install -r "$f" 2>&1)"
+    cool "$f"
+    mylog "install $f ($(temp) C): $(pm install -r "$f" 2>&1)"
 done
 
 for d in $PKGS/*/; do
@@ -71,6 +100,7 @@ for d in $PKGS/*/; do
     for a in "$d"*.apk; do total=$((total + $(stat -c %s "$a"))); done
     sid=$(pm install-create -r -S $total | sed -n 's/.*\[\([0-9]*\)\].*/\1/p')
     [ -n "$sid" ] || { mylog "no session for $d"; continue; }
+    cool "$d"
     i=0
     for a in "$d"*.apk; do
         pm install-write -S $(stat -c %s "$a") $sid "split$i" "$a" >/dev/null
