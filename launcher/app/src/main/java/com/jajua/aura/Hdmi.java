@@ -195,8 +195,11 @@ final class Hdmi {
             if (!ours && hisilicon() && now.pixels() > want.pixels()) {
                 // HiSilicon, a TV Aura never set: a higher resolution than Automática's was chosen by someone (on a
                 // Rockchip it may be the one Aura 1.5.x set itself, most pixels first, so there Automática wins).
+                // Kept as that person's choice: saved only as "set", the next check would take it for Aura's own
+                // and put Automática back.
                 Log.i(TAG, "kept " + now.label() + ", higher than " + want.label());
-                p.edit().putString(TV, tv).putString(SET, now.key).apply();
+                p.edit().putString(TV, tv).putString(SET, now.key)
+                        .putString(CHOICE, now.key != null ? now.key : AUTO).apply();
                 return null;
             }
         }
