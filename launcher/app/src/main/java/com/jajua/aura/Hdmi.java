@@ -137,9 +137,12 @@ final class Hdmi {
         return prefs(c).getString(CHOICE, AUTO);
     }
 
-    /** Ajustes › Resolución de pantalla: keeps the choice (the mode itself is set by the caller). */
-    static void choose(Context c, String key, String tv) {
-        prefs(c).edit().putString(CHOICE, key).putString(TV, tv).putString(SET, key).apply();
+    /**
+     * Ajustes › Resolución de pantalla: keeps the choice ({@link #AUTO} or a mode's key) and the mode now on screen
+     * (the mode itself is set by the caller), so {@link #ensure} sees it as Aura's own.
+     */
+    static void choose(Context c, String choice, String tv, String modeKey) {
+        prefs(c).edit().putString(CHOICE, choice).putString(TV, tv).putString(SET, modeKey).apply();
     }
 
     /** Sets the mode; true when the box says it runs it now. */

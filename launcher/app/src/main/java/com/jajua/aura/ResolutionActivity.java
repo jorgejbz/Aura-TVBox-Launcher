@@ -87,7 +87,7 @@ public final class ResolutionActivity extends Activity {
         final Hdmi.Mode before = now;
         final String tv = Hdmi.tv(modes);
         if (m.same(before)) {
-            Hdmi.choose(this, auto ? Hdmi.AUTO : m.key, tv);
+            Hdmi.choose(this, auto ? Hdmi.AUTO : m.key, tv, m.key);
             build();
             return;
         }
@@ -103,6 +103,7 @@ public final class ResolutionActivity extends Activity {
                     return;
                 }
                 now = m;
+                panel.setSubtitle(getString(R.string.res_now, m.label()));
                 confirm(m, auto, before, tv);
             });
         }, "aura-res-set").start();
@@ -154,7 +155,7 @@ public final class ResolutionActivity extends Activity {
         keep.setOnClickListener(v -> {
             answered[0] = true;
             d.dismiss();
-            Hdmi.choose(this, auto ? Hdmi.AUTO : m.key, tv);
+            Hdmi.choose(this, auto ? Hdmi.AUTO : m.key, tv, m.key);
             build();
         });
         d.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> revert.run());
