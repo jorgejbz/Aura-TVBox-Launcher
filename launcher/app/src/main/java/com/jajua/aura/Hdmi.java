@@ -75,10 +75,11 @@ final class Hdmi {
         List<Mode> out = new ArrayList<>();
         String rk = read(RK + "modes");
         if (rk != null) {
-            Matcher m = Pattern.compile("(\\d+)x(\\d+)([pi])-(\\d+)").matcher(rk);
-            while (m.find()) {
-                add(out, new Mode(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), "i".equals(m.group(3)),
-                        Integer.parseInt(m.group(4)), m.group()));
+            // One mode per word, written back exactly as listed: 4K ones may carry the colour format
+            // ("3840x2160p-60(YCbCr420)"), and the driver only takes the whole name.
+            for (String tok : rk.split("\\s+")) {
+                Mode mode = rkMode(tok);
+                if (mode != null) add(out, mode);
             }
         } else if (hisilicon()) {
             String sink = shell(c, "cat /proc/msp/hdmi0_sink");
@@ -107,9 +108,10 @@ final class Hdmi {
         String rk = read(RK + "mode");
         if (rk != null) {
             for (Mode m : modes) if (m.key.equals(rk.trim())) return m;
-            Matcher x = Pattern.compile("(\\d+)x(\\d+)([pi])-(\\d+)").matcher(rk.trim());
-            return x.matches() ? new Mode(Integer.parseInt(x.group(1)), Integer.parseInt(x.group(2)),
-                    "i".equals(x.group(3)), Integer.parseInt(x.group(4)), rk.trim()) : null;
+            Mode now = rkMode(rk.trim());
+            if (now == null) return null;
+            for (Mode m : modes) if (m.same(now)) return m;
+            return now;
         }
         if (!hisilicon()) return null;
         // "Formt/DispMode      :3840x2160_30/2D" or "1080P_60/2D".
@@ -206,6 +208,14 @@ final class Hdmi {
         boolean ok = set(c, want);
         p.edit().putString(TV, tv).putString(SET, want.key).apply();
         return ok ? want : null;
+    }
+
+    /** A Rockchip mode name: "1920x1080p-60", "3840x2160p-60(YCbCr420)"; null for "auto" and anything else. */
+    private static Mode rkMode(String tok) {
+        Matcher x = Pattern.compile("(\\d+)x(\\d+)([pi])-(\\d+).*").matcher(tok);
+        if (!x.matches()) return null;
+        return new Mode(Integer.parseInt(x.group(1)), Integer.parseInt(x.group(2)), "i".equals(x.group(3)),
+                Integer.parseInt(x.group(4)), tok);
     }
 
     // ---------------------------------------------------------------- HiSilicon
