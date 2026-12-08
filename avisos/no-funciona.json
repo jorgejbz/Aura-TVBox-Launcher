@@ -1,10 +1,9 @@
 {
   "novedad": {
-    "id": "2026-12-02-servicio-restablecido",
-    "titulo": "Servicio restablecido",
-    "texto": "Te informamos que Xuper Crystal Clear y Magis TV / Xuper ya se encuentran funcionando con normalidad.\n\nAgradecemos mucho tu paciencia y comprensión durante la interrupción del servicio. Ya puedes volver a disfrutar de tus programas, series y canales favoritos.",
-    "flotante": true,
-    "horario": "12:00-19:00"
+    "id": "2026-12-08-usa-xuper-tv",
+    "titulo": "Por ahora usa Xuper TV",
+    "texto": "Por el momento usa Xuper TV para ver tus canales, películas y series, y no uses Xuper GM.\n\nEstamos revisando Xuper GM porque en algunas TV Box hace que se calienten de más. Te avisaremos por aquí en cuanto esté lista.\n\nSi en tu TV Box todavía no aparecen Xuper TV ni Xuper GM, no tienes que hacer nada: se instalan solas pronto.",
+    "flotante": true
   },
   "aviso_nocturno": {
     "activo": true,
