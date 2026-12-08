@@ -1,0 +1,72 @@
+{
+ "tutoriales": [
+  {
+   "id": "control",
+   "titulo": "Tu control remoto",
+   "descripcion": "Las pilas, el botón para enlazarlo y cómo moverte por tu TV Box.",
+   "duracion": "0:55",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/control.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/control.jpg"
+  },
+  {
+   "id": "xupertv",
+   "titulo": "Cómo usar Xuper TV",
+   "descripcion": "Sin cuenta ni contraseña: ábrela y cierra el aviso de Telegram.",
+   "duracion": "0:42",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xupertv.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xupertv.jpg"
+  },
+  {
+   "id": "xupergm",
+   "titulo": "Cómo usar Xuper GM",
+   "descripcion": "Sin cuenta ni contraseña: ábrela y quita el aviso de Telegram para siempre.",
+   "duracion": "0:40",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xupergm.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xupergm.jpg"
+  },
+  {
+   "id": "amigonly",
+   "titulo": "Cómo usar XuperAmigOnlyTV",
+   "descripcion": "Inicia sesión con Telegram en un par de minutos.",
+   "duracion": "0:51",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/amigonly.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/amigonly.jpg"
+  },
+  {
+   "id": "stremio",
+   "titulo": "Cómo entrar a Stremio",
+   "descripcion": "Inicia sesión con el código QR desde tu celular.",
+   "duracion": "0:48",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/stremio.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/stremio.jpg"
+  },
+  {
+   "id": "nocarga",
+   "titulo": "Si una app no carga",
+   "descripcion": "Qué revisar, qué usar mientras tanto y cómo volver a la versión que funciona.",
+   "duracion": "1:14",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/nocarga-v2.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/nocarga-v2.jpg"
+  },
+  {
+   "id": "nocarga-anterior",
+   "titulo": "Si Crystal Clear o Magis TV no cargan",
+   "descripcion": "Qué revisar, qué usar mientras tanto y cómo volver a la versión que funciona.",
+   "duracion": "1:24",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/nocarga.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/nocarga.jpg",
+   "solo_con": [
+    "com.xuper.crystalclear",
+    "com.android.mgstv"
+   ]
+  },
+  {
+   "id": "internet",
+   "titulo": "Conecta tu TV Box a internet",
+   "descripcion": "Por cable o por Wi-Fi, y cómo saber si estás conectado.",
+   "duracion": "0:47",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/internet.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/internet.jpg"
+  }
+ ]
+}

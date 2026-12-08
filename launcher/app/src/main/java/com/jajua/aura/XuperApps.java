@@ -27,9 +27,12 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * "Reinstalar Xuper's": the recommended Xuper and Xuper Crystal Clear, kept as fixed files in one GitHub
- * release of Aura's repository (tag "xupers", a pre-release so Aura's own update check never sees it):
+ * "Reinstalar Xuper's": the recommended Xuper TV and Xuper GM (the ones in use since 1.5.7) and the earlier
+ * Xuper (Magis TV) and Xuper Crystal Clear, kept as fixed files in one GitHub release of Aura's repository
+ * (tag "xupers", a pre-release so Aura's own update check never sees it):
  *
+ *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperTV.apk
+ *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperGM.apk
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/Xuper.apk
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperCrystalClear.apk
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/SHA256SUMS.txt
@@ -76,11 +79,51 @@ final class XuperApps {
     static final String CRYSTAL_REAL_VERSION = "4.99.2";
     static final String XUPER_VERSION = "4.34.5";
 
+    /** The Xupers of the usage guide and Favorites since 1.5.7; neither asks for an account. */
+    static final String TV_PKG = "com.fczx.xuper";
+    static final String GM_PKG = "com.gm.xupertv";
+    static final String TV_VERSION = "5.2.0";
+    static final String GM_VERSION = "5.2.0";
+    /** The ones they replaced (still offered by "Reinstalar Xuper's"). */
+    static final String MAGIS_PKG = "com.android.mgstv";
+    static final String CRYSTAL_PKG = "com.xuper.crystalclear";
+
+    /** The new ones first: the list of "Reinstalar Xuper's" shows them in this order. */
     static final Target[] TARGETS = {
-            new Target("XuperCrystalClear.apk", "com.xuper.crystalclear", R.string.xuper_crystal,
+            new Target("XuperTV.apk", TV_PKG, R.string.xuper_tv, null, TV_VERSION),
+            new Target("XuperGM.apk", GM_PKG, R.string.xuper_gm, null, GM_VERSION),
+            new Target("XuperCrystalClear.apk", CRYSTAL_PKG, R.string.xuper_crystal,
                     CRYSTAL_REAL_VERSION, CRYSTAL_REAL_VERSION),
-            new Target("Xuper.apk", "com.android.mgstv", R.string.xuper_magis, null, XUPER_VERSION),
+            new Target("Xuper.apk", MAGIS_PKG, R.string.xuper_magis, null, XUPER_VERSION),
     };
+
+    /**
+     * Both new Xupers are called just "Xuper" by Android: Aura shows these names instead, so the two cards of
+     * Favorites can be told apart. Null for any other app (its own name is used).
+     */
+    static String displayName(Context c, String pkg) {
+        if (TV_PKG.equals(pkg)) return c.getString(R.string.xuper_tv);
+        if (GM_PKG.equals(pkg)) return c.getString(R.string.xuper_gm);
+        return null;
+    }
+
+    /**
+     * Xuper Crystal Clear or Xuper (Magis TV) is installed: never swapped yet, or put back with "Reinstalar Xuper’s".
+     * Only then do their guide cards, their part of «¿No funciona?», the night notice about their outage, the
+     * evening «¿Xuper no carga?» hint and the tutorials made for them show.
+     */
+    static boolean oldInstalled(Context c) {
+        return isInstalled(c, CRYSTAL_PKG) || isInstalled(c, MAGIS_PKG);
+    }
+
+    static boolean isInstalled(Context c, String pkg) {
+        try {
+            c.getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
 
     /** The only permission these apps ask for on their first start ("acceder a las fotos, el contenido multimedia..."). */
     private static final String[] STORAGE = {

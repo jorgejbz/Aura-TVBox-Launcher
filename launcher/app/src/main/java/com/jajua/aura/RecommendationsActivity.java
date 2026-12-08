@@ -225,6 +225,7 @@ public final class RecommendationsActivity extends Activity {
 
         if (schedule) {
             left.addView(scheduleXuper());
+            if (XuperApps.oldInstalled(this)) left.addView(scheduleXuperOld(), margins(0, 16, 0, 0));
             speedCard = speedCard();
             left.addView(speedCard, margins(0, 16, 0, 0));
             right.addView(scheduleAmigOnly());
@@ -238,8 +239,10 @@ public final class RecommendationsActivity extends Activity {
             right.addView(careCleaning(), margins(0, 16, 0, 0));
             right.addView(careApps(), margins(0, 16, 0, 0));
         } else {
-            left.addView(magis());
-            left.addView(crystal(), margins(0, 16, 0, 0));
+            left.addView(xuperTv());
+            left.addView(xuperGm(), margins(0, 16, 0, 0));
+            if (XuperApps.isInstalled(this, XuperApps.MAGIS_PKG)) left.addView(magisOld(), margins(0, 16, 0, 0));
+            if (XuperApps.isInstalled(this, XuperApps.CRYSTAL_PKG)) left.addView(crystalOld(), margins(0, 16, 0, 0));
             left.addView(moreApps(), margins(0, 16, 0, 0));
             left.addView(supportCard("F"), margins(0, 16, 0, 0));
             right.addView(amigonly());
@@ -252,9 +255,42 @@ public final class RecommendationsActivity extends Activity {
 
     // ------------------------------------------------------------ content
 
-    private View magis() {
-        LinearLayout s = section("A", 0xFF5B8CFF, "Magis TV / Xuper", "com.android.mgstv", XUPER_VERSION,
-                "Tercera opción de Favoritas");
+    /** XuperFCZ ("XUPER TV" logo): opens on live TV, with the focuzapps Telegram notice on top. */
+    private View xuperTv() {
+        LinearLayout s = section("A", 0xFFFF7A45, "Xuper TV", XuperApps.TV_PKG, XuperApps.TV_VERSION,
+                "Sin cuenta ni contraseña  ·  En Favoritas");
+        paragraph(s, "No necesitas registrarte ni iniciar sesión: ábrela y empieza a ver. Abre directo en TV en vivo.");
+        subheading(s, "El aviso al abrirla");
+        steps(s,
+                "Al abrirla aparece un aviso «XuperTV · @focuzapps» con un código QR para unirte a su canal de Telegram. No necesitas unirte.",
+                "Para cerrarlo, baja con ▼ hasta «Continuar» y presiona OK (o selecciona la ✕, arriba a la derecha del aviso).",
+                "Si vuelve a aparecer otro día, ciérralo igual.",
+                "Listo: elige un canal de la lista de la derecha, o una sección del menú de la izquierda (Películas, Series, Kids…).");
+        note(s, "¿Prefieres verlo? En «Tutoriales» (arriba en la pantalla principal) está el video «Cómo usar Xuper TV».");
+        xuperWarning(s, "Xuper TV");
+        return s;
+    }
+
+    /** Xuper TV GM ("XUPER GM" logo): opens on Destacados, with the G_M_MODS Telegram notice on top. */
+    private View xuperGm() {
+        LinearLayout s = section("B", 0xFF4FD1C5, "Xuper GM", XuperApps.GM_PKG, XuperApps.GM_VERSION,
+                "Sin cuenta ni contraseña  ·  En Favoritas");
+        paragraph(s, "No necesitas registrarte ni iniciar sesión: ábrela y empieza a ver. Abre en «Destacados», con películas y series; la TV en vivo está en «TV», al final del menú de la izquierda.");
+        subheading(s, "El aviso al abrirla");
+        steps(s,
+                "Al abrirla aparece el aviso «Únete al canal de Telegram» con un código QR. No necesitas unirte.",
+                "Para que no vuelva a salir, presiona ▶ para ir a «No mostrar más» y presiona OK.",
+                "Si solo quieres cerrarlo esta vez, presiona OK en «Cerrar».",
+                "Listo: elige una película o serie, o una sección del menú de la izquierda.");
+        note(s, "¿Prefieres verlo? En «Tutoriales» (arriba en la pantalla principal) está el video «Cómo usar Xuper GM».");
+        xuperWarning(s, "Xuper GM");
+        return s;
+    }
+
+    /** Only while Magis TV / Xuper is installed (put back with «Reinstalar Xuper’s»): its card from before 1.5.7. */
+    private View magisOld() {
+        LinearLayout s = section("M", 0xFF5B8CFF, "Magis TV / Xuper", "com.android.mgstv", XUPER_VERSION,
+                "Xuper anterior");
         steps(s,
                 "Al usarla por primera vez tienes 7 días gratis.",
                 "Al terminar ese periodo puedes:\n•  Borrar los datos de la app para volver a tener el periodo gratis (si el servicio lo permite).\n•  Iniciar sesión con tu cuenta de Xuper.",
@@ -264,8 +300,9 @@ public final class RecommendationsActivity extends Activity {
         return s;
     }
 
-    private View crystal() {
-        LinearLayout s = section("B", 0xFF4FD1C5, "Xuper Crystal Clear", "com.xuper.crystalclear",
+    /** Only while Xuper Crystal Clear is installed: its card from before 1.5.7. */
+    private View crystalOld() {
+        LinearLayout s = section("X", 0xFF9F7AEA, "Xuper Crystal Clear", "com.xuper.crystalclear",
                 CRYSTAL_VERSION, null);
         paragraph(s, "No necesita iniciar sesión. Comprueba que tengas la versión " + CRYSTAL_VERSION
                 + " (es la que muestra la app al abrirla; en los Ajustes de Android aparece como 4.34.4) y disfrútala.");
@@ -278,6 +315,12 @@ public final class RecommendationsActivity extends Activity {
                 "Selecciona «Xuper Crystal Clear» y confirma.");
         paragraph(s, "Aura descarga e instala la versión oficial por ti.");
         return s;
+    }
+
+    private void xuperWarning(LinearLayout s, String name) {
+        warning(s, "No actualices esta app",
+                "Si al abrirla te pide actualizarse, elige siempre «Cancelar». No la actualices ni la desinstales sin revisar antes esta guía de uso. Si ya la actualizaste y dejó de funcionar, entra en «Sistema» › «Reinstalar Xuper’s» y elige «"
+                        + name + "»: Aura instala por ti la versión recomendada.");
     }
 
     private View amigonly() {
@@ -322,9 +365,24 @@ public final class RecommendationsActivity extends Activity {
 
     // ------------------------------------------------------------ when each app works ("Horarios")
 
-    /** For whoever chose Crystal Clear or Magis TV: when they work and what to use after 10 p.m. */
+    /** For whoever uses Xuper TV or Xuper GM: what to do on a day they do not load (no known schedule yet). */
     private View scheduleXuper() {
-        LinearLayout s = section("1", 0xFF5B8CFF, "Si decidiste usar Xuper Crystal Clear o Magis TV / Xuper", null,
+        LinearLayout s = section("1", 0xFF5B8CFF, "Si usas Xuper TV o Xuper GM", null,
+                null, "Xuper TV " + XuperApps.TV_VERSION + "  ·  Xuper GM " + XuperApps.GM_VERSION);
+        steps(s, NoticeBoard.list(board, "xuper2_pasos",
+                "Si una de ellas no carga, prueba con la otra: son dos servicios distintos.",
+                "Revisa tu internet con «Probar mi internet» (abajo).",
+                "Si ninguna carga, normalmente es una falla temporal de su servicio y vuelve sola más tarde.",
+                "Mientras tanto, usa Stremio o XuperAmigOnlyTV para seguir disfrutando de tus programas y series favoritas."));
+        warning(s, "Importante: no actualices ni desinstales", NoticeBoard.text(board, "xuper2_importante",
+                "Si Xuper TV o Xuper GM dejan de cargar, o te muestran un aviso para actualizarse, haz caso omiso: no las actualices ni las desinstales.\n\n"
+                        + "Si ya lo hiciste y dejó de funcionar, entra en «Sistema» › «Reinstalar Xuper’s» para volver a la versión recomendada."));
+        return s;
+    }
+
+    /** Only with Crystal Clear or Magis TV installed (XuperApps.oldInstalled). For whoever chose them: when they work and what to use after 10 p.m. */
+    private View scheduleXuperOld() {
+        LinearLayout s = section("X", 0xFF9F7AEA, "Si decidiste usar Xuper Crystal Clear o Magis TV / Xuper", null,
                 null, "Xuper Crystal Clear " + CRYSTAL_VERSION + "  ·  Magis TV / Xuper " + XUPER_VERSION);
         steps(s, NoticeBoard.list(board, "xuper_pasos",
                 "De día funcionan con normalidad, más o menos de 11:30 a.m. a 10:00 p.m.",
@@ -342,7 +400,7 @@ public final class RecommendationsActivity extends Activity {
         LinearLayout s = section("2", 0xFF2AABEE, "Si decidiste usar XuperAmigOnlyTV", null, null, null);
         paragraph(s, NoticeBoard.text(board, "amigonly_texto", "Puedes usarla a cualquier hora, también en la noche."));
         warning(s, "En la madrugada", NoticeBoard.text(board, "amigonly_madrugada",
-                "Algunos días puede dejar de cargar en la madrugada, entre las 3:00 y las 4:00 a.m. Igual que Xuper Crystal Clear y Magis TV / Xuper, vuelve por la mañana, aproximadamente a las 8:00 a.m."));
+                "Algunos días puede dejar de cargar en la madrugada, entre las 3:00 y las 4:00 a.m. Vuelve por la mañana, aproximadamente a las 8:00 a.m."));
         return s;
     }
 
@@ -516,7 +574,7 @@ public final class RecommendationsActivity extends Activity {
                 "Deja al menos 1 GB libre (lo ves arriba en la pantalla principal); con poco espacio todo se vuelve lento.",
                 "Desinstala las apps que no uses.",
                 "Instala apps solo de Play Store o de fuentes de confianza.",
-                "No actualices Magis TV / Xuper ni Xuper Crystal Clear sin revisar la Guía de uso.");
+                "No actualices Xuper TV ni Xuper GM sin revisar la Guía de uso.");
         return s;
     }
 

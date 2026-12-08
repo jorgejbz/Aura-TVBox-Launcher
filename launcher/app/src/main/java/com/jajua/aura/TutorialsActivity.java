@@ -49,21 +49,28 @@ import java.util.Locale;
  * {"tutoriales": [
  *   {"id": "control", "titulo": "Tu control remoto", "descripcion": "…", "duracion": "1:10",
  *    "video": "https://github.com/…/releases/download/tutoriales/control.mp4",
- *    "miniatura": "https://github.com/…/releases/download/tutoriales/control.jpg"}
+ *    "miniatura": "https://github.com/…/releases/download/tutoriales/control.jpg"},
+ *   {"id": "…", …, "solo_con": ["com.xuper.crystalclear", "com.android.mgstv"]}   // only with one of these installed
  * ]}
+ *
+ * Since 1.5.7 (Xuper TV and Xuper GM) the list is tutoriales-v2.json, so the Auras before it keep theirs.
  * </pre>
  */
 public final class TutorialsActivity extends Activity {
     private static final String TAG = "AuraTutoriales";
     static final String URL_DEFAULT =
-            "https://raw.githubusercontent.com/jorgejbz/Aura-TVBox-Launcher/main/tutoriales/tutoriales.json";
+            "https://raw.githubusercontent.com/jorgejbz/Aura-TVBox-Launcher/main/tutoriales/tutoriales-v2.json";
     private static final String PREFS = "tutorials";
     private static final String JSON = "json";
 
     static final class Tutorial {
         final String id, title, text, duration, video, picture;
+        /** "solo_con": shown only while one of these apps is installed (e.g. the tutorial for Crystal Clear / Magis). */
+        final List<String> onlyWith = new ArrayList<>();
 
         Tutorial(JSONObject o) {
+            JSONArray w = o.optJSONArray("solo_con");
+            for (int i = 0; w != null && i < w.length(); i++) onlyWith.add(w.optString(i));
             id = o.optString("id");
             title = o.optString("titulo");
             text = o.optString("descripcion");
@@ -228,13 +235,16 @@ public final class TutorialsActivity extends Activity {
         }
     }
 
-    private static List<Tutorial> parse(String json) {
+    private List<Tutorial> parse(String json) {
         List<Tutorial> out = new ArrayList<>();
         try {
             JSONArray a = new JSONObject(json).getJSONArray("tutoriales");
             for (int i = 0; i < a.length(); i++) {
                 Tutorial t = new Tutorial(a.getJSONObject(i));
-                if (!t.title.isEmpty() && t.video.startsWith("http")) out.add(t);
+                if (t.title.isEmpty() || !t.video.startsWith("http")) continue;
+                boolean show = t.onlyWith.isEmpty();
+                for (String pkg : t.onlyWith) show |= XuperApps.isInstalled(this, pkg);
+                if (show) out.add(t);
             }
         } catch (Exception e) {
             Log.w(TAG, "bad list: " + e);

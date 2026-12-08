@@ -80,7 +80,9 @@ final class AppLoader {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
             boolean system = (app.flags & ApplicationInfo.FLAG_SYSTEM) != 0
                     && (app.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0;
-            Entry entry = new Entry(ai.packageName, ai.packageName, ri.loadLabel(pm), null, launch, !system);
+            String own = XuperApps.displayName(context, ai.packageName); // Both new Xupers call themselves "Xuper".
+            Entry entry = new Entry(ai.packageName, ai.packageName, own != null ? own : ri.loadLabel(pm), null,
+                    launch, !system);
             entry.banner = shrink(context, loadBanner(pm, ai), MAX_BANNER_PX);
             entry.icon = shrink(context, loadIcon(pm, ri), MAX_ICON_PX);
             if (entry.banner == null && PLAY_STORE.equals(ai.packageName)) {

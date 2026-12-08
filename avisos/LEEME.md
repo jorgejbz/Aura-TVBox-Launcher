@@ -71,6 +71,24 @@ de funcionar…») también se controla desde aquí, junto a `novedad`:
 - `titulo` y `texto`: si no los pones, se queda el texto que trae Aura.
 - Sin esta sección, el aviso nocturno sigue exactamente como hasta ahora.
 
+### Desde Aura 1.5.7 (Xuper TV y Xuper GM)
+
+`aviso_nocturno` solo sale en las cajas que todavía tienen Xuper Crystal Clear o Magis TV instaladas.
+En las que solo tienen Xuper TV y Xuper GM el aviso nocturno está **apagado**, y se enciende con su
+propia sección (mismas claves; sin `"activo": true` no sale):
+
+```json
+  "aviso_nocturno_v2": {
+    "activo": true,
+    "horario": "22:00-08:00",
+    "titulo": "Aviso de horario",
+    "texto": "Por la noche, Xuper TV y Xuper GM pueden dejar de funcionar…"
+  }
+```
+
+Si no pones `texto`, sale el que trae Aura («Por la noche, Xuper TV y Xuper GM pueden dejar de
+funcionar por fallas de su servicio; si pasa, normalmente vuelven solas más tarde…»).
+
 ## Cambiar los textos de horarios (opcional)
 
 Puedes agregar cualquiera de estas claves junto a `novedad`:
@@ -79,6 +97,8 @@ Puedes agregar cualquiera de estas claves junto a `novedad`:
 |---|---|
 | `xuper_pasos` | Lista de pasos de Xuper Crystal Clear / Magis TV, por ejemplo `["Paso 1", "Paso 2"]` |
 | `xuper_importante` | El recuadro «Importante: no actualices ni desinstales» |
+| `xuper2_pasos` | Desde 1.5.7: los pasos de Xuper TV / Xuper GM |
+| `xuper2_importante` | Desde 1.5.7: su recuadro «Importante: no actualices ni desinstales» |
 | `amigonly_texto` | El texto de XuperAmigOnlyTV |
 | `amigonly_madrugada` | El recuadro «En la madrugada» |
 | `porque` | Los párrafos de «¿Por qué pasa?», como lista |

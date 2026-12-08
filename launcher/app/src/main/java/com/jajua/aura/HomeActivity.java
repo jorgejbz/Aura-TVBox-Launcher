@@ -135,7 +135,8 @@ public final class HomeActivity extends Activity implements Card.Listener {
         public void run() {
             if (hint == null) return;
             int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-            boolean night = hour >= NIGHT_FROM || hour < NIGHT_TO;
+            // Only for Crystal Clear and Magis TV (their night outage): not shown with only Xuper TV and Xuper GM.
+            boolean night = (hour >= NIGHT_FROM || hour < NIGHT_TO) && XuperApps.oldInstalled(HomeActivity.this);
             hintIsHelp = night && (hintCount++ % 2 == 1);
             // One line when it fits; otherwise the same words in two lines ("¿Eres nuevo?" / "Consulta aquí →"),
             // e.g. when the "↑ Aura" button takes room on a 720p TV. The text is never shortened.
@@ -466,6 +467,13 @@ public final class HomeActivity extends Activity implements Card.Listener {
             final Context xApp = getApplicationContext();
             main.postDelayed(() -> new Thread(() -> checkXupers(xApp), "aura-xupers").start(), 1_500);
         }
+        // 1.5.7: Xuper TV and Xuper GM take the place of Magis TV and Crystal Clear (once; tried again until done).
+        XuperSwap.homeShown = true;
+        final Context swapApp = getApplicationContext();
+        final boolean swapNow = firstStart;
+        main.postDelayed(() -> {
+            if (XuperSwap.due(swapApp, swapNow)) new Thread(() -> XuperSwap.run(swapApp), "aura-xuper-swap").start();
+        }, firstStart ? 25_000 : 3_000);
         // Best HDMI mode for this TV (a different TV may have been plugged in); only acts when it is not already.
         final Context hdmiApp = getApplicationContext();
         main.postDelayed(() -> new Thread(() -> BoxCare.ensureBestHdmi(hdmiApp), "aura-hdmi").start(),
@@ -566,6 +574,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
 
     @Override
     protected void onStop() {
+        XuperSwap.homeShown = false;
         unregisterReceiver(clockReceiver);
         main.removeCallbacks(statusTick);
         main.removeCallbacks(hintShow);
@@ -938,7 +947,8 @@ public final class HomeActivity extends Activity implements Card.Listener {
         msg.setSingleLine(false);
         msg.setEllipsize(null);
         msg.setLineSpacing(Ui.uf(2), 1f);
-        msg.setText(NoticeBoard.nightText(this, getString(R.string.night_text)));
+        msg.setText(NoticeBoard.nightText(this,
+                getString(XuperApps.oldInstalled(this) ? R.string.night_text_old : R.string.night_text)));
         v.addView(msg);
         final android.widget.CheckBox hide = new android.widget.CheckBox(this);
         hide.setText(R.string.night_hide);
