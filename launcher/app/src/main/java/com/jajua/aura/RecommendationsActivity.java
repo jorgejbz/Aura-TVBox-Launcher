@@ -33,6 +33,8 @@ public final class RecommendationsActivity extends Activity {
     private static final String PREFS = "recommendations";
     private static final String HIDE = "hide_on_start";
     private static final String SHOWN_BOOT = "shown_boot";
+    /** The guide was opened for the Xuper swap of 1.5.8 (once). */
+    private static final String SWAP_GUIDE = "swap_guide_x1x";
     /** Android before 7.0 has no boot counter: once per Aura process there. */
     private static boolean shownThisProcess;
 
@@ -53,6 +55,20 @@ public final class RecommendationsActivity extends Activity {
     private View tick;
     private TextView tickBox;
     private boolean dontShow;
+    /** The bottom bar's hint: while a Xuper swap runs, it says so. */
+    private TextView hint;
+    private String hintText;
+    /** The "Instalada" chips, by package, repainted when a swap finishes. */
+    private final java.util.Map<String, TextView> installedChips = new java.util.HashMap<>();
+    private boolean swapSeen;
+    private final android.os.Handler ticker = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable swapTick = new Runnable() {
+        @Override
+        public void run() {
+            paintSwap();
+            ticker.postDelayed(this, 1500);
+        }
+    };
     private boolean manual;
     private boolean care;
     private boolean schedule;
@@ -76,6 +92,12 @@ public final class RecommendationsActivity extends Activity {
 
     static boolean dueAtStart(Context c) {
         SharedPreferences p = prefs(c);
+        // Right after an update that swaps a Xuper (1.5.8: Xuper GM -> Xuper X1X): once, even if hidden, so the
+        // person reads the new guide while the swap runs behind it (see onStart).
+        if (!XuperSwap.allDone(c) && !p.getBoolean(SWAP_GUIDE, false)) {
+            p.edit().putBoolean(SWAP_GUIDE, true).apply();
+            return true;
+        }
         if (p.getBoolean(HIDE, false)) return false;
         int boot = bootCount(c);
         if (boot < 0) {
@@ -152,6 +174,42 @@ public final class RecommendationsActivity extends Activity {
         return super.dispatchKeyEvent(e);
     }
 
+    /**
+     * Shown: a pending Xuper swap (right after the update) runs now, behind the guide. Old app out, new app in; when
+     * the person presses «Continuar» it is ready, or it ends on the home screen.
+     */
+    @Override
+    protected void onStart() {
+        super.onStart();
+        XuperSwap.guideShown = true;
+        final Context app = getApplicationContext();
+        if (XuperSwap.due(app, true)) new Thread(() -> XuperSwap.run(app), "aura-xuper-swap").start();
+        ticker.postDelayed(swapTick, 500);
+    }
+
+    @Override
+    protected void onStop() {
+        XuperSwap.guideShown = false;
+        ticker.removeCallbacks(swapTick);
+        super.onStop();
+    }
+
+    /** The hint of the bottom bar follows the swap: under way, then done (and the chips show the new app). */
+    private void paintSwap() {
+        if (hint == null) return;
+        if (XuperSwap.running()) {
+            swapSeen = true;
+            hint.setText("Actualizando tus apps: Xuper X1X se está instalando en lugar de la anterior… Puedes seguir leyendo.");
+            hint.setTextColor(AMBER);
+        } else if (swapSeen) {
+            swapSeen = false;
+            boolean ok = XuperSwap.allDone(this);
+            hint.setText(ok ? "Listo: Xuper X1X ya está instalada y en tus Favoritas  ✓" : hintText);
+            hint.setTextColor(ok ? GREEN : Ui.TEXT);
+            for (java.util.Map.Entry<String, TextView> e : installedChips.entrySet()) refreshChip(e.getKey(), e.getValue());
+        }
+    }
+
     /** Back closes without saving the tick, like leaving the box unticked. */
     @Override
     @SuppressWarnings("deprecation")
@@ -171,6 +229,7 @@ public final class RecommendationsActivity extends Activity {
     }
 
     private View build() {
+        installedChips.clear();
         FrameLayout root = new FrameLayout(this);
         AuraView aura = new AuraView(this);
         root.addView(aura, new FrameLayout.LayoutParams(-1, -1));
@@ -239,14 +298,20 @@ public final class RecommendationsActivity extends Activity {
             right.addView(careCleaning(), margins(0, 16, 0, 0));
             right.addView(careApps(), margins(0, 16, 0, 0));
         } else {
-            left.addView(xuperTv());
-            left.addView(xuperGm(), margins(0, 16, 0, 0));
-            if (XuperApps.isInstalled(this, XuperApps.MAGIS_PKG)) left.addView(magisOld(), margins(0, 16, 0, 0));
-            if (XuperApps.isInstalled(this, XuperApps.CRYSTAL_PKG)) left.addView(crystalOld(), margins(0, 16, 0, 0));
-            left.addView(moreApps(), margins(0, 16, 0, 0));
-            left.addView(supportCard("F"), margins(0, 16, 0, 0));
-            right.addView(amigonly());
-            right.addView(stremio(), margins(0, 16, 0, 0));
+            // A grid read like a page: A B, then C D, then E F. Each row starts level and its two cards are equally
+            // tall, so the letters always go in order whatever the length of each card.
+            cols.setVisibility(View.GONE);
+            LinearLayout grid = vertical();
+            grid.setPadding(0, Ui.u(4), 0, Ui.u(12));
+            content.addView(grid, new LinearLayout.LayoutParams(-1, -2));
+            pair(grid, xuperTv(), xuperX1x(), 0);
+            pair(grid, amigonly(), stremio(), 16);
+            pair(grid, moreApps(), supportCard("F"), 16);
+            // The earlier Xupers, only while one was put back with «Reinstalar Xuper’s».
+            View magis = XuperApps.isInstalled(this, XuperApps.MAGIS_PKG) ? magisOld() : null;
+            View crystal = XuperApps.isInstalled(this, XuperApps.CRYSTAL_PKG) ? crystalOld() : null;
+            if (magis != null || crystal != null) pair(grid, magis != null ? magis : crystal, magis != null ? crystal : null, 16);
+            grid.addView(moreHelp(), margins(0, 16, 0, 0));
         }
 
         column.addView(bottomBar(), margins(0, 14, 0, 0));
@@ -271,19 +336,39 @@ public final class RecommendationsActivity extends Activity {
         return s;
     }
 
-    /** Xuper TV GM ("XUPER GM" logo): opens on Destacados, with the G_M_MODS Telegram notice on top. */
-    private View xuperGm() {
-        LinearLayout s = section("B", 0xFF4FD1C5, "Xuper GM", XuperApps.GM_PKG, XuperApps.GM_VERSION,
+    /**
+     * Xuper X1X (com.xutv.x1x, also "Xuper" to Android): in Xuper GM's place since 1.5.8. Opens on live TV, with no
+     * Telegram notice; only its first start shows a message and a few tips, each closed with OK.
+     */
+    private View xuperX1x() {
+        LinearLayout s = section("B", 0xFF4FD1C5, "Xuper X1X", XuperApps.X1X_PKG, XuperApps.X1X_VERSION,
                 "Sin cuenta ni contraseña  ·  En Favoritas");
-        paragraph(s, "No necesitas registrarte ni iniciar sesión: ábrela y empieza a ver. Abre en «Destacados», con películas y series; la TV en vivo está en «TV», al final del menú de la izquierda.");
-        subheading(s, "El aviso al abrirla");
+        paragraph(s, "No necesitas registrarte ni iniciar sesión: ábrela y empieza a ver. Abre directo en TV en vivo, con el menú a la izquierda (TV, Destacados, Películas, Series, Kids…).");
+        subheading(s, "La primera vez que la abres");
         steps(s,
-                "Al abrirla aparece el aviso «Únete al canal de Telegram» con un código QR. No necesitas unirte.",
-                "Para que no vuelva a salir, presiona ▶ para ir a «No mostrar más» y presiona OK.",
-                "Si solo quieres cerrarlo esta vez, presiona OK en «Cerrar».",
-                "Listo: elige una película o serie, o una sección del menú de la izquierda.");
-        note(s, "¿Prefieres verlo? En «Tutoriales» (arriba en la pantalla principal) está el video «Cómo usar Xuper GM».");
-        xuperWarning(s, "Xuper GM");
+                "Puede aparecer el mensaje «Hemos optimizado la función de búsqueda y filtro para contenido VOD»: presiona OK.",
+                "La primera vez que entras a la lista de canales salen unos consejos con el botón «Siguiente»: presiona OK hasta que se cierren. Ya no vuelven a salir.",
+                "Listo: elige un canal de la lista de la derecha, o una sección del menú de la izquierda.");
+        note(s, "¿Prefieres verlo? En «Tutoriales» (arriba en la pantalla principal) está el video «Cómo usar Xuper X1X».");
+        xuperWarning(s, "Xuper X1X");
+        return s;
+    }
+
+    /** One row of the apps grid: two cards side by side, equally tall (a null one leaves its half empty). */
+    private void pair(LinearLayout grid, View a, View b, int top) {
+        LinearLayout row = new LinearLayout(this);
+        row.setBaselineAligned(false);
+        row.addView(a != null ? a : new View(this), new LinearLayout.LayoutParams(0, -1, 1f));
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, -1, 1f);
+        rp.leftMargin = Ui.u(18);
+        row.addView(b != null ? b : new View(this), rp);
+        grid.addView(row, margins(0, top, 0, 0));
+    }
+
+    /** Last of the usage guide, across the page: the tutorials, for whoever still has questions. */
+    private View moreHelp() {
+        LinearLayout s = section("?", 0xFFFFB74D, "¿Aún tienes dudas?", null, null, null);
+        paragraph(s, "Consulta la sección «Tutoriales», arriba en la pantalla principal: ahí hay videos cortos que te muestran paso a paso cómo usar cada app, el control y qué hacer si algo no carga.");
         return s;
     }
 
@@ -365,17 +450,17 @@ public final class RecommendationsActivity extends Activity {
 
     // ------------------------------------------------------------ when each app works ("Horarios")
 
-    /** For whoever uses Xuper TV or Xuper GM: what to do on a day they do not load (no known schedule yet). */
+    /** For whoever uses Xuper TV or Xuper X1X: what to do on a day they do not load (no known schedule yet). */
     private View scheduleXuper() {
-        LinearLayout s = section("1", 0xFF5B8CFF, "Si usas Xuper TV o Xuper GM", null,
-                null, "Xuper TV " + XuperApps.TV_VERSION + "  ·  Xuper GM " + XuperApps.GM_VERSION);
+        LinearLayout s = section("1", 0xFF5B8CFF, "Si usas Xuper TV o Xuper X1X", null,
+                null, "Xuper TV " + XuperApps.TV_VERSION + "  ·  Xuper X1X " + XuperApps.X1X_VERSION);
         steps(s, NoticeBoard.list(board, "xuper2_pasos",
                 "Si una de ellas no carga, prueba con la otra: son dos servicios distintos.",
                 "Revisa tu internet con «Probar mi internet» (abajo).",
                 "Si ninguna carga, normalmente es una falla temporal de su servicio y vuelve sola más tarde.",
                 "Mientras tanto, usa Stremio o XuperAmigOnlyTV para seguir disfrutando de tus programas y series favoritas."));
         warning(s, "Importante: no actualices ni desinstales", NoticeBoard.text(board, "xuper2_importante",
-                "Si Xuper TV o Xuper GM dejan de cargar, o te muestran un aviso para actualizarse, haz caso omiso: no las actualices ni las desinstales.\n\n"
+                "Si Xuper TV o Xuper X1X dejan de cargar, o te muestran un aviso para actualizarse, haz caso omiso: no las actualices ni las desinstales.\n\n"
                         + "Si ya lo hiciste y dejó de funcionar, entra en «Sistema» › «Reinstalar Xuper’s» para volver a la versión recomendada."));
         return s;
     }
@@ -574,7 +659,7 @@ public final class RecommendationsActivity extends Activity {
                 "Deja al menos 1 GB libre (lo ves arriba en la pantalla principal); con poco espacio todo se vuelve lento.",
                 "Desinstala las apps que no uses.",
                 "Instala apps solo de Play Store o de fuentes de confianza.",
-                "No actualices Xuper TV ni Xuper GM sin revisar la Guía de uso.");
+                "No actualices Xuper TV ni Xuper X1X sin revisar la Guía de uso.");
         return s;
     }
 
@@ -642,17 +727,11 @@ public final class RecommendationsActivity extends Activity {
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
             if (any) clp.leftMargin = Ui.u(8);
             final TextView have = chip(getString(R.string.recs_installed, "…"), 0x14FFFFFF, 0xB3F5F5F7);
+            have.setTag(recommended);
             chips.addView(have, clp);
             any = true;
-            // The real version may mean reading the app's APK (Crystal Clear): fill the chip when known.
-            final XuperApps.Target target = XuperApps.target(pkg);
-            final android.content.Context app = getApplicationContext();
-            new Thread(() -> {
-                String v = target != null ? XuperApps.installedVersion(app, target) : installed(pkg);
-                runOnUiThread(() -> {
-                    if (!isDestroyed()) paintInstalled(have, v, recommended);
-                });
-            }, "aura-version").start();
+            installedChips.put(pkg, have);
+            refreshChip(pkg, have);
         }
         if (any) s.addView(chips, margins(0, 12, 0, 0));
         if (extra != null) {
@@ -661,6 +740,19 @@ public final class RecommendationsActivity extends Activity {
             s.addView(x, margins(0, any ? 8 : 10, 0, 0));
         }
         return s;
+    }
+
+    /** The real version may mean reading the app's APK (Crystal Clear): the chip is filled when known. */
+    private void refreshChip(String pkg, TextView have) {
+        final String recommended = (String) have.getTag();
+        final XuperApps.Target target = XuperApps.target(pkg);
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            String v = target != null ? XuperApps.installedVersion(app, target) : installed(pkg);
+            runOnUiThread(() -> {
+                if (!isDestroyed()) paintInstalled(have, v, recommended);
+            });
+        }, "aura-version").start();
     }
 
     private void paintInstalled(TextView chip, String have, String recommended) {
@@ -794,12 +886,11 @@ public final class RecommendationsActivity extends Activity {
         bar.setClipToPadding(false);
         bar.setPadding(0, Ui.u(4), Ui.u(8), Ui.u(4));
 
-        TextView hint = Ui.text(this, 13, Ui.regular, 0.5f);
+        hint = Ui.text(this, 13, Ui.regular, 0.5f);
         hint.setSingleLine(false);
-        if (!manual) {
-            hint.setText("Puedes volver a verlas con el botón «" + getString(R.string.recs_button)
-                    + "» de la pantalla principal.");
-        }
+        hintText = manual ? "" : "Puedes volver a verlas con el botón «" + getString(R.string.recs_button)
+                + "» de la pantalla principal.";
+        hint.setText(hintText);
         bar.addView(hint, new LinearLayout.LayoutParams(0, -2, 1f));
 
         // The tick box: a square that fills when ticked, inside a pill that lights up with focus.

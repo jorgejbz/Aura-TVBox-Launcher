@@ -95,16 +95,16 @@
     <string name="storage_free">%1$s libres</string>
     <!-- Guía de uso (RecommendationsActivity) -->
     <string name="recs_button">Guía de uso</string>
-    <string name="recs_button_desc">Cómo usar Xuper TV, Xuper GM, XuperAmigOnlyTV y Stremio</string>
+    <string name="recs_button_desc">Cómo usar Xuper TV, Xuper X1X, XuperAmigOnlyTV y Stremio</string>
     <string name="recs_kicker">AURA TVBOX</string>
     <string name="recs_title">Guía de uso</string>
-    <string name="recs_subtitle">Lee esto antes de usar tus apps  ·  ▲ ▼ para desplazarte</string>
+    <string name="recs_subtitle">Lee esto antes de usar tus apps  ·  ¿Aún tienes dudas? Consulta «Tutoriales»  ·  ▲ ▼ para desplazarte</string>
     <string name="care_button">Recomendaciones</string>
     <string name="care_button_desc">Cuidados para que tu TV Box funcione mejor y dure más</string>
     <string name="care_title">Recomendaciones</string>
     <string name="care_subtitle">Cuida tu TV Box  ·  ▲ ▼ para desplazarte</string>
     <string name="sched_button">¿No funciona?</string>
-    <string name="sched_button_desc">Si Xuper TV o Xuper GM no cargan, entra aquí</string>
+    <string name="sched_button_desc">Si Xuper TV o Xuper X1X no cargan, entra aquí</string>
     <string name="sched_title">¿No funciona una app?</string>
     <string name="sched_news">Novedad</string>
     <string name="news_ok">Entendido</string>
@@ -132,7 +132,7 @@
     <string name="free_space_done">Listo: se liberaron %1$s. Tus apps, sesiones y ajustes no se tocaron.</string>
     <string name="free_space_none">No había espacio que liberar: las apps ya estaban limpias.</string>
     <string name="night_title">Aviso de horario nocturno</string>
-    <string name="night_text">Por la noche, Xuper TV y Xuper GM pueden dejar de funcionar por fallas de su servicio; si pasa, normalmente vuelven solas más tarde.\n\nSi prefieres no esperar, puedes usar XuperAmigOnlyTV (o Stremio) para seguir disfrutando de tus programas y series favoritas sin interrupciones.\n\nImportante: si dejan de cargar, no las actualices ni las desinstales.</string>
+    <string name="night_text">Por la noche, Xuper TV y Xuper X1X pueden dejar de funcionar por fallas de su servicio; si pasa, normalmente vuelven solas más tarde.\n\nSi prefieres no esperar, puedes usar XuperAmigOnlyTV (o Stremio) para seguir disfrutando de tus programas y series favoritas sin interrupciones.\n\nImportante: si dejan de cargar, no las actualices ni las desinstales.</string>
     <string name="night_text_old">Desde las 10:00 p.m. Xuper Crystal Clear y Magis TV / Xuper pueden dejar de funcionar por fallas de su servicio; si pasa, normalmente vuelven solas por la mañana, aproximadamente a las 11:30 a.m. (la hora exacta depende de su servicio).\n\nSi prefieres no esperar, puedes usar XuperAmigOnlyTV (o Stremio) desde ahora para seguir disfrutando de tus programas y series favoritas sin interrupciones.\n\nImportante: si dejan de cargar, no las actualices ni las desinstales.</string>
     <string name="night_more">Ver recomendaciones</string>
     <string name="night_ask">¿Tienes dudas?</string>
@@ -243,6 +243,7 @@
     <string name="xr_button">Reinstalar Xuper’s</string>
     <string name="xuper_tv">Xuper TV</string>
     <string name="xuper_gm">Xuper GM</string>
+    <string name="xuper_x1x">Xuper X1X</string>
     <string name="xuper_crystal">Xuper Crystal Clear</string>
     <string name="xuper_magis">Xuper (Magis TV)</string>
     <string name="xr_title">Reinstalar Xuper’s</string>

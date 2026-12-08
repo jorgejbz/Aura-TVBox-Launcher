@@ -22,7 +22,7 @@ import java.net.URL;
  * <pre>
  * {
  *   "novedad": {"id": "2026-11-27", "titulo": "…", "texto": "…"},   // optional: a highlighted card on top
- *   "xuper2_pasos": ["…", "…"],         // optional: the steps for Xuper TV / Xuper GM (1.5.7 and later)
+ *   "xuper2_pasos": ["…", "…"],         // optional: the steps for Xuper TV / Xuper X1X (Xuper GM in 1.5.7)
  *   "xuper2_importante": "…",           // optional: their "Importante" box
  *   "xuper_pasos", "xuper_importante"   // the same for Crystal Clear / Magis TV, read by Auras before 1.5.7
  *   "amigonly_texto": "…",              // optional: XuperAmigOnlyTV
@@ -125,7 +125,7 @@ final class NoticeBoard {
      * The night notice is about Xuper Crystal Clear and Magis TV, which go down at night: it shows only while one of
      * them is installed ({@link XuperApps#oldInstalled}), from "aviso_nocturno" as before 1.5.7 ({"activo": true,
      * "horario": "19:00-08:00", "titulo": "…", "texto": "…"}, every key optional, on unless "activo": false).
-     * Without them (Xuper TV and Xuper GM, no known night outage) "aviso_nocturno_v2" can turn one on; off by default.
+     * Without them (Xuper TV and Xuper X1X, no known night outage) "aviso_nocturno_v2" can turn one on; off by default.
      */
     private static JSONObject night(Context c) {
         return get(c).optJSONObject(XuperApps.oldInstalled(c) ? "aviso_nocturno" : "aviso_nocturno_v2");

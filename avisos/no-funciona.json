@@ -1,10 +1,4 @@
 {
-  "novedad": {
-    "id": "2026-12-08-usa-xuper-tv",
-    "titulo": "Por ahora usa Xuper TV",
-    "texto": "Por el momento usa Xuper TV para ver tus canales, películas y series, y no uses Xuper GM.\n\nEstamos revisando Xuper GM porque en algunas TV Box hace que se calienten de más. Te avisaremos por aquí en cuanto esté lista.\n\nSi en tu TV Box todavía no aparecen Xuper TV ni Xuper GM, no tienes que hacer nada: se instalan solas pronto.",
-    "flotante": true
-  },
   "aviso_nocturno": {
     "activo": true,
     "horario": "19:00-12:00",

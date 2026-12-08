@@ -135,7 +135,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
         public void run() {
             if (hint == null) return;
             int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-            // Only for Crystal Clear and Magis TV (their night outage): not shown with only Xuper TV and Xuper GM.
+            // Only for Crystal Clear and Magis TV (their night outage): not shown with only Xuper TV and Xuper X1X.
             boolean night = (hour >= NIGHT_FROM || hour < NIGHT_TO) && XuperApps.oldInstalled(HomeActivity.this);
             hintIsHelp = night && (hintCount++ % 2 == 1);
             // One line when it fits; otherwise the same words in two lines ("¿Eres nuevo?" / "Consulta aquí →"),
@@ -467,7 +467,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
             final Context xApp = getApplicationContext();
             main.postDelayed(() -> new Thread(() -> checkXupers(xApp), "aura-xupers").start(), 1_500);
         }
-        // 1.5.7: Xuper TV and Xuper GM take the place of Magis TV and Crystal Clear (once; tried again until done).
+        // 1.5.7: Xuper TV and Xuper GM take the place of Magis TV and Crystal Clear; 1.5.8: Xuper X1X takes Xuper GM's (once; tried again until done).
         XuperSwap.homeShown = true;
         final Context swapApp = getApplicationContext();
         final boolean swapNow = firstStart;

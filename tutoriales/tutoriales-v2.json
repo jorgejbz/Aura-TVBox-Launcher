@@ -17,12 +17,23 @@
    "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xupertv.jpg"
   },
   {
+   "id": "xuperx1x",
+   "titulo": "Cómo usar Xuper X1X",
+   "descripcion": "Sin cuenta ni contraseña: ábrela y empieza a ver la TV en vivo.",
+   "duracion": "1:10",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xuperx1x.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xuperx1x.jpg"
+  },
+  {
    "id": "xupergm",
    "titulo": "Cómo usar Xuper GM",
    "descripcion": "Sin cuenta ni contraseña: ábrela y quita el aviso de Telegram para siempre.",
    "duracion": "0:40",
    "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xupergm.mp4",
-   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xupergm.jpg"
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xupergm.jpg",
+   "solo_con": [
+    "com.gm.xupertv"
+   ]
   },
   {
    "id": "amigonly",

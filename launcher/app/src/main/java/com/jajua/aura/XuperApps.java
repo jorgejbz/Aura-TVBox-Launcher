@@ -27,12 +27,13 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * "Reinstalar Xuper's": the recommended Xuper TV and Xuper GM (the ones in use since 1.5.7) and the earlier
- * Xuper (Magis TV) and Xuper Crystal Clear, kept as fixed files in one GitHub release of Aura's repository
- * (tag "xupers", a pre-release so Aura's own update check never sees it):
+ * "Reinstalar Xuper's": the recommended Xuper TV and Xuper X1X (Xuper TV since 1.5.7, Xuper X1X since 1.5.8 in
+ * Xuper GM's place) and the earlier Xuper (Magis TV) and Xuper Crystal Clear, kept as fixed files in one GitHub
+ * release of Aura's repository (tag "xupers", a pre-release so Aura's own update check never sees it):
  *
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperTV.apk
- *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperGM.apk
+ *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperX1X.apk
+ *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperGM.apk (1.5.7 only)
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/Xuper.apk
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperCrystalClear.apk
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/SHA256SUMS.txt
@@ -79,11 +80,16 @@ final class XuperApps {
     static final String CRYSTAL_REAL_VERSION = "4.99.2";
     static final String XUPER_VERSION = "4.34.5";
 
-    /** The Xupers of the usage guide and Favorites since 1.5.7; neither asks for an account. */
+    /** The Xupers of the usage guide and Favorites: Xuper TV since 1.5.7, Xuper X1X since 1.5.8; none asks for an account. */
     static final String TV_PKG = "com.fczx.xuper";
-    static final String GM_PKG = "com.gm.xupertv";
+    static final String X1X_PKG = "com.xutv.x1x";
     static final String TV_VERSION = "5.2.0";
-    static final String GM_VERSION = "5.2.0";
+    static final String X1X_VERSION = "4.99.3";
+    /**
+     * Xuper GM, in Favorites from 1.5.7 until 1.5.8: on an RK3228A its player draws every frame through the GPU and
+     * the box reaches 110-118 °C and resets itself. Xuper X1X takes its place and the swap removes it.
+     */
+    static final String GM_PKG = "com.gm.xupertv";
     /** The ones they replaced (still offered by "Reinstalar Xuper's"). */
     static final String MAGIS_PKG = "com.android.mgstv";
     static final String CRYSTAL_PKG = "com.xuper.crystalclear";
@@ -91,18 +97,19 @@ final class XuperApps {
     /** The new ones first: the list of "Reinstalar Xuper's" shows them in this order. */
     static final Target[] TARGETS = {
             new Target("XuperTV.apk", TV_PKG, R.string.xuper_tv, null, TV_VERSION),
-            new Target("XuperGM.apk", GM_PKG, R.string.xuper_gm, null, GM_VERSION),
+            new Target("XuperX1X.apk", X1X_PKG, R.string.xuper_x1x, null, X1X_VERSION),
             new Target("XuperCrystalClear.apk", CRYSTAL_PKG, R.string.xuper_crystal,
                     CRYSTAL_REAL_VERSION, CRYSTAL_REAL_VERSION),
             new Target("Xuper.apk", MAGIS_PKG, R.string.xuper_magis, null, XUPER_VERSION),
     };
 
     /**
-     * Both new Xupers are called just "Xuper" by Android: Aura shows these names instead, so the two cards of
+     * The new Xupers are called just "Xuper" by Android: Aura shows these names instead, so the cards of
      * Favorites can be told apart. Null for any other app (its own name is used).
      */
     static String displayName(Context c, String pkg) {
         if (TV_PKG.equals(pkg)) return c.getString(R.string.xuper_tv);
+        if (X1X_PKG.equals(pkg)) return c.getString(R.string.xuper_x1x);
         if (GM_PKG.equals(pkg)) return c.getString(R.string.xuper_gm);
         return null;
     }

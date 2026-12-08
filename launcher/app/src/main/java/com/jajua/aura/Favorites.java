@@ -18,18 +18,26 @@ final class Favorites {
     private static final String YOUTUBE = "com.google.android.youtube.tv";
 
     /**
-     * Since 1.5.7 each new Xuper takes the place of an old one ({old, new} pairs): the factory row is Stremio,
-     * Crystal Clear, Magis TV, so Xuper TV comes second (and gets Crystal Clear's remote button) and Xuper GM third.
+     * Each new Xuper takes the place of an old one ({old, new} pairs, see {@link XuperSwap}): the factory row is
+     * Stremio, Crystal Clear, Magis TV, so Xuper TV comes second (and gets Crystal Clear's remote button) and
+     * Xuper X1X third. Since 1.5.8 Xuper X1X replaces Xuper GM (1.5.7's third Xuper, it overheats the box), and on a
+     * box that never had Xuper GM it takes Magis TV's place directly.
+     *
+     * A third element names the preference that marks the pair done (without it: the new app's package, as 1.5.7
+     * saved it); a fourth one, a pair of an earlier Aura that already swapped that old app: once that one is done, an
+     * old app found there was put back on purpose ("Reinstalar Xuper’s") and is left alone.
      */
     static final String[][] XUPER_SWAPS = {
             {XuperApps.CRYSTAL_PKG, XuperApps.TV_PKG},
-            {XuperApps.MAGIS_PKG, XuperApps.GM_PKG},
+            // Magis TV first: on a box that never had Xuper GM, it is the one removed before Xuper X1X is installed.
+            {XuperApps.MAGIS_PKG, XuperApps.X1X_PKG, "x1x_from_magis", XuperApps.GM_PKG},
+            {XuperApps.GM_PKG, XuperApps.X1X_PKG, "x1x_from_gm"},
     };
 
     private static final List<String> DEFAULTS = Arrays.asList(
             "com.stremio.one",
             XuperApps.TV_PKG,
-            XuperApps.GM_PKG,
+            XuperApps.X1X_PKG,
             AMIGONLY,
             "com.netflix.ninja",
             "com.amazon.amazonvideo.livingroom",
