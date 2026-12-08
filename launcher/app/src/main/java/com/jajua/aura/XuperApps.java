@@ -27,13 +27,14 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * "Reinstalar Xuper's": the recommended Xuper TV and Xuper X1X (Xuper TV since 1.5.7, Xuper X1X since 1.5.8 in
- * Xuper GM's place) and the earlier Xuper (Magis TV) and Xuper Crystal Clear, kept as fixed files in one GitHub
+ * "Reinstalar Xuper's": the recommended Xuper TV, Xuper X1X and Xuper GM (Xuper TV since 1.5.7, Xuper X1X since 1.5.8,
+ * Xuper GM again since 1.6 in its developer's build that no longer overheats the box) and the earlier Xuper (Magis
+ * TV) and Xuper Crystal Clear, kept as fixed files in one GitHub
  * release of Aura's repository (tag "xupers", a pre-release so Aura's own update check never sees it):
  *
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperTV.apk
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperX1X.apk
- *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperGM.apk (1.5.7 only)
+ *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperGM.apk
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/Xuper.apk
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperCrystalClear.apk
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/SHA256SUMS.txt
@@ -80,16 +81,18 @@ final class XuperApps {
     static final String CRYSTAL_REAL_VERSION = "4.99.2";
     static final String XUPER_VERSION = "4.34.5";
 
-    /** The Xupers of the usage guide and Favorites: Xuper TV since 1.5.7, Xuper X1X since 1.5.8; none asks for an account. */
+    /** The Xupers of the usage guide and Favorites: Xuper TV since 1.5.7, Xuper X1X since 1.5.8, Xuper GM again since 1.6; none asks for an account. */
     static final String TV_PKG = "com.fczx.xuper";
     static final String X1X_PKG = "com.xutv.x1x";
     static final String TV_VERSION = "5.2.0";
     static final String X1X_VERSION = "4.99.3";
     /**
-     * Xuper GM, in Favorites from 1.5.7 until 1.5.8: on an RK3228A its player draws every frame through the GPU and
-     * the box reaches 110-118 °C and resets itself. Xuper X1X takes its place and the swap removes it.
+     * Xuper GM: in Favorites in 1.5.7, removed by 1.5.8 (the box overheated with it), back in 1.6 with its developer's
+     * new build, which plays as cool as Xuper X1X (an hour of live TV on an RK3228A without a fan: 86 °C on average).
+     * That build still says 5.2.0 (code 50200) like the old one, so {@link XuperAdd} tells them apart by the file.
      */
     static final String GM_PKG = "com.gm.xupertv";
+    static final String GM_VERSION = "5.2.0";
     /** The ones they replaced (still offered by "Reinstalar Xuper's"). */
     static final String MAGIS_PKG = "com.android.mgstv";
     static final String CRYSTAL_PKG = "com.xuper.crystalclear";
@@ -98,6 +101,7 @@ final class XuperApps {
     static final Target[] TARGETS = {
             new Target("XuperTV.apk", TV_PKG, R.string.xuper_tv, null, TV_VERSION),
             new Target("XuperX1X.apk", X1X_PKG, R.string.xuper_x1x, null, X1X_VERSION),
+            new Target("XuperGM.apk", GM_PKG, R.string.xuper_gm, null, GM_VERSION),
             new Target("XuperCrystalClear.apk", CRYSTAL_PKG, R.string.xuper_crystal,
                     CRYSTAL_REAL_VERSION, CRYSTAL_REAL_VERSION),
             new Target("Xuper.apk", MAGIS_PKG, R.string.xuper_magis, null, XUPER_VERSION),
@@ -367,6 +371,31 @@ final class XuperApps {
         } catch (Problem p) {
             apk.delete();
             throw p;
+        }
+    }
+
+    /** The hash SHA256SUMS.txt lists for the target's file, or null (no internet, not listed). Worker thread. */
+    static String publishedHash(Target t) {
+        try {
+            return expectedHash(new String(fetch(base() + SUMS, null, null), "UTF-8"), t.file);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** SHA-256 of the installed app's APK (Android keeps the installed file byte for byte), or null. */
+    static String installedHash(Context c, String pkg) {
+        try {
+            File apk = new File(c.getPackageManager().getApplicationInfo(pkg, 0).sourceDir);
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            try (InputStream in = new BufferedInputStream(new java.io.FileInputStream(apk), 65536)) {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+            }
+            return hex(md.digest());
+        } catch (PackageManager.NameNotFoundException | IOException | NoSuchAlgorithmException e) {
+            return null;
         }
     }
 

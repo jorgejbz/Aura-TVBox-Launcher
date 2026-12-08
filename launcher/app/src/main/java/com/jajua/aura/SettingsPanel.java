@@ -29,7 +29,7 @@ public final class SettingsPanel extends Activity {
     private static final String TAG = "AuraAjustes";
     private static final String TV = SettingsRedirect.TV;
 
-    private SidePanel.Row network, storage, time;
+    private SidePanel.Row network, storage, time, resolution;
 
     /** True when this device has the TV settings this panel opens. */
     static boolean available(Context c) {
@@ -58,6 +58,8 @@ public final class SettingsPanel extends Activity {
                 v -> openTv(".device.StorageResetActivity"));
 
         p.section(this, R.string.sp_sec_prefs);
+        resolution = p.row(this, icon(R.drawable.ic_settings), getString(R.string.res_title), null, null,
+                v -> open(new Intent(this, ResolutionActivity.class)));
         p.row(this, icon(R.drawable.ic_s_sound), getString(R.string.sp_sound), getString(R.string.sp_sound_sub), null,
                 v -> openTv(".device.sound.SoundActivity"));
         time = p.row(this, icon(R.drawable.ic_s_time), getString(R.string.sp_time), null, null,
@@ -96,6 +98,8 @@ public final class SettingsPanel extends Activity {
         network.setSub(networkState());
         long[] s = SystemInfo.storage();
         storage.setSub(getString(R.string.sp_storage_sub, SystemInfo.size(s[1]), SystemInfo.size(s[0])));
+        resolution.setSub(Hdmi.AUTO.equals(Hdmi.choice(this)) ? getString(R.string.res_auto)
+                : getString(R.string.res_manual));
         time.setSub(DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date())
                 + "  ·  " + java.util.TimeZone.getDefault().getDisplayName(Locale.getDefault()));
     }

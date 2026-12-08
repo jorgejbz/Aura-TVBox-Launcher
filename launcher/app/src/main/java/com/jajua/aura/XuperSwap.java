@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * Aura 1.5.7: Xuper TV and Xuper GM replace Xuper (Magis TV) and Xuper Crystal Clear, once per box, by themselves.
  * Aura 1.5.8: Xuper X1X replaces Xuper GM (or Magis TV, on a box that never had Xuper GM).
+ * Aura 1.6: Xuper GM comes back next to Xuper X1X, in its developer's new build ({@link #ADDS}, {@link #gmBuild}).
  *
  * For each pair of {@link Favorites#XUPER_SWAPS}: the new app is downloaded from the "xupers" release and checked
  * against SHA256SUMS.txt ({@link XuperApps}); it takes the old one's place in the person's Favorites and remote
@@ -53,9 +54,26 @@ final class XuperSwap {
 
     private XuperSwap() {}
 
+    /**
+     * 1.6: apps that must be on the box, with no old one to remove: {package, preference that marks it done}. Xuper
+     * X1X (a box still on 1.5.7, whose Magis TV pair was already done, never got it) and Xuper GM (1.5.8 removed it).
+     * Installed once: one the person removes later stays removed.
+     */
+    static final String[][] ADDS = {
+            {XuperApps.X1X_PKG, "x1x_added_16"},
+            {XuperApps.GM_PKG, "gm_added_16"},
+    };
+    /**
+     * Xuper GM's new build is checked once (it has the same version as the old one): the installed file is compared
+     * with XuperGM.apk of the release and replaced (an update, the data stays) when it differs.
+     */
+    private static final String GM_BUILD = "gm_build_16";
+
     static boolean allDone(Context c) {
         for (String[] s : Favorites.XUPER_SWAPS) if (!done(c, s)) return false;
-        return true;
+        SharedPreferences p = prefs(c);
+        for (String[] a : ADDS) if (!p.getBoolean(a[1], false)) return false;
+        return p.getBoolean(GM_BUILD, false);
     }
 
     /** The preference that marks a pair done: its third element, or (the pairs of 1.5.7) the new app's package. */
@@ -95,6 +113,16 @@ final class XuperSwap {
             for (String[] s : Favorites.XUPER_SWAPS) {
                 if (done(c, s)) continue;
                 if (!swap(c, s)) all = false;
+            }
+            SharedPreferences p = prefs(c);
+            for (String[] a : ADDS) {
+                if (p.getBoolean(a[1], false)) continue;
+                if (add(c, a[0])) p.edit().putBoolean(a[1], true).apply();
+                else all = false;
+            }
+            if (!p.getBoolean(GM_BUILD, false)) {
+                if (gmBuild(c)) p.edit().putBoolean(GM_BUILD, true).apply();
+                else all = false;
             }
             return all;
         } finally {
@@ -138,6 +166,42 @@ final class XuperSwap {
         }
         prefs(c).edit().putBoolean(key(pair), true).apply();
         Log.i(TAG, oldPkg + " -> " + newPkg + " done");
+        return true;
+    }
+
+    /** 1.6: installs the app if it is missing. True when it is on the box. */
+    private static boolean add(Context c, String pkg) {
+        if (installed(c, pkg)) return true;
+        XuperApps.Target t = XuperApps.target(pkg);
+        if (t == null) return false;
+        XuperApps.Check check = download(c, t);
+        if (check == null || !install(c, t, check)) return false;
+        XuperApps.grantStorage(c);
+        Log.i(TAG, pkg + " added");
+        return true;
+    }
+
+    /**
+     * 1.6: Xuper GM is the release's build (the developer's one that no longer overheats the box). The old build has
+     * the same version, so the installed file is compared with the published hash; a different one is replaced over
+     * (same signer: an update that keeps its data), only with Aura in front (nobody is watching it). True when done
+     * (also when Xuper GM is not on the box: the person removed it).
+     */
+    private static boolean gmBuild(Context c) {
+        if (!installed(c, XuperApps.GM_PKG)) return true;
+        XuperApps.Target t = XuperApps.target(XuperApps.GM_PKG);
+        String want = XuperApps.publishedHash(t);
+        if (want == null) return false; // No internet: later.
+        if (want.equalsIgnoreCase(XuperApps.installedHash(c, t.pkg))) return true;
+        if (!auraShown()) return false;
+        XuperApps.Check check = download(c, t);
+        if (check == null) return false;
+        if (!check.sameSigner) {
+            Log.w(TAG, "Xuper GM: installed one has another signer, left alone");
+            return true;
+        }
+        if (!install(c, t, check)) return false;
+        Log.i(TAG, "Xuper GM: new build installed");
         return true;
     }
 

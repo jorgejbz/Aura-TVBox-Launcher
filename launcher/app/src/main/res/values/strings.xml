@@ -95,7 +95,7 @@
     <string name="storage_free">%1$s libres</string>
     <!-- Guía de uso (RecommendationsActivity) -->
     <string name="recs_button">Guía de uso</string>
-    <string name="recs_button_desc">Cómo usar Xuper TV, Xuper X1X, XuperAmigOnlyTV y Stremio</string>
+    <string name="recs_button_desc">Cómo usar Xuper TV, Xuper X1X, Xuper GM, XuperAmigOnlyTV y Stremio</string>
     <string name="recs_kicker">AURA TVBOX</string>
     <string name="recs_title">Guía de uso</string>
     <string name="recs_subtitle">Lee esto antes de usar tus apps  ·  ¿Aún tienes dudas? Consulta «Tutoriales»  ·  ▲ ▼ para desplazarte</string>
@@ -104,7 +104,7 @@
     <string name="care_title">Recomendaciones</string>
     <string name="care_subtitle">Cuida tu TV Box  ·  ▲ ▼ para desplazarte</string>
     <string name="sched_button">¿No funciona?</string>
-    <string name="sched_button_desc">Si Xuper TV o Xuper X1X no cargan, entra aquí</string>
+    <string name="sched_button_desc">Si Xuper TV, Xuper X1X o Xuper GM no cargan, entra aquí</string>
     <string name="sched_title">¿No funciona una app?</string>
     <string name="sched_news">Novedad</string>
     <string name="news_ok">Entendido</string>
@@ -132,7 +132,7 @@
     <string name="free_space_done">Listo: se liberaron %1$s. Tus apps, sesiones y ajustes no se tocaron.</string>
     <string name="free_space_none">No había espacio que liberar: las apps ya estaban limpias.</string>
     <string name="night_title">Aviso de horario nocturno</string>
-    <string name="night_text">Por la noche, Xuper TV y Xuper X1X pueden dejar de funcionar por fallas de su servicio; si pasa, normalmente vuelven solas más tarde.\n\nSi prefieres no esperar, puedes usar XuperAmigOnlyTV (o Stremio) para seguir disfrutando de tus programas y series favoritas sin interrupciones.\n\nImportante: si dejan de cargar, no las actualices ni las desinstales.</string>
+    <string name="night_text">Por la noche, Xuper TV, Xuper X1X y Xuper GM pueden dejar de funcionar por fallas de su servicio; si pasa, normalmente vuelven solas más tarde.\n\nSi prefieres no esperar, puedes usar XuperAmigOnlyTV (o Stremio) para seguir disfrutando de tus programas y series favoritas sin interrupciones.\n\nImportante: si dejan de cargar, no las actualices ni las desinstales.</string>
     <string name="night_text_old">Desde las 10:00 p.m. Xuper Crystal Clear y Magis TV / Xuper pueden dejar de funcionar por fallas de su servicio; si pasa, normalmente vuelven solas por la mañana, aproximadamente a las 11:30 a.m. (la hora exacta depende de su servicio).\n\nSi prefieres no esperar, puedes usar XuperAmigOnlyTV (o Stremio) desde ahora para seguir disfrutando de tus programas y series favoritas sin interrupciones.\n\nImportante: si dejan de cargar, no las actualices ni las desinstales.</string>
     <string name="night_more">Ver recomendaciones</string>
     <string name="night_ask">¿Tienes dudas?</string>
@@ -244,6 +244,25 @@
     <string name="xuper_tv">Xuper TV</string>
     <string name="xuper_gm">Xuper GM</string>
     <string name="xuper_x1x">Xuper X1X</string>
+    <!-- Ajustes › Resolución de pantalla (ResolutionActivity) -->
+    <string name="res_title">Resolución de pantalla</string>
+    <string name="res_reading">Leyendo lo que acepta tu TV…</string>
+    <string name="res_none">No se pudo leer qué resoluciones acepta tu TV en esta caja.</string>
+    <string name="res_now">Ahora: %1$s</string>
+    <string name="res_auto">Automática (recomendada)</string>
+    <string name="res_auto_sub">Lo mejor de tu TV a 60 Hz: %1$s</string>
+    <string name="res_manual">Elegida a mano</string>
+    <string name="res_sec_tv">Lo que acepta tu TV</string>
+    <string name="res_hint_4k30">Máxima nitidez; menús menos fluidos</string>
+    <string name="res_hint_smooth">Menús y control fluidos</string>
+    <string name="res_changing">Cambiando la resolución…</string>
+    <string name="res_failed">Tu TV o la caja no aceptaron ese modo; se quedó como estaba.</string>
+    <string name="res_ok_q">¿Se ve bien?</string>
+    <string name="res_ok_msg">La pantalla está ahora en %1$s.
+
+Si no eliges nada, regresa sola a como estaba en %2$d segundos.</string>
+    <string name="res_keep">Sí, conservar</string>
+    <string name="res_back">Volver</string>
     <string name="xuper_crystal">Xuper Crystal Clear</string>
     <string name="xuper_magis">Xuper (Magis TV)</string>
     <string name="xr_title">Reinstalar Xuper’s</string>

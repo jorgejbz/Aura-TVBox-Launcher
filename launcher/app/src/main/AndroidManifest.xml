@@ -207,6 +207,15 @@
             android:label="@string/sp_title"
             android:theme="@style/Theme.Aura.Transparent" />
 
+        <!-- Ajustes › "Resolución de pantalla": Automática (best at 60 Hz) or a mode the TV takes (Hdmi). -->
+        <activity
+            android:name=".ResolutionActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/res_title"
+            android:theme="@style/Theme.Aura.Transparent" />
+
         <!-- "Mejoras del sistema": brings an already prepared box up to date (SystemUpgrade). -->
         <activity
             android:name=".SystemUpgradeActivity"

@@ -34,7 +34,7 @@ public final class RecommendationsActivity extends Activity {
     private static final String HIDE = "hide_on_start";
     private static final String SHOWN_BOOT = "shown_boot";
     /** The guide was opened for the Xuper swap of 1.5.8 (once). */
-    private static final String SWAP_GUIDE = "swap_guide_x1x";
+    private static final String SWAP_GUIDE = "swap_guide_16";
     /** Android before 7.0 has no boot counter: once per Aura process there. */
     private static boolean shownThisProcess;
 
@@ -92,7 +92,7 @@ public final class RecommendationsActivity extends Activity {
 
     static boolean dueAtStart(Context c) {
         SharedPreferences p = prefs(c);
-        // Right after an update that swaps a Xuper (1.5.8: Xuper GM -> Xuper X1X): once, even if hidden, so the
+        // Right after an update that changes the Xupers (1.6: Xuper GM back in its new build): once, even if hidden, so the
         // person reads the new guide while the swap runs behind it (see onStart).
         if (!XuperSwap.allDone(c) && !p.getBoolean(SWAP_GUIDE, false)) {
             p.edit().putBoolean(SWAP_GUIDE, true).apply();
@@ -199,12 +199,12 @@ public final class RecommendationsActivity extends Activity {
         if (hint == null) return;
         if (XuperSwap.running()) {
             swapSeen = true;
-            hint.setText("Actualizando tus apps: Xuper X1X se está instalando en lugar de la anterior… Puedes seguir leyendo.");
+            hint.setText("Actualizando tus apps: Xuper GM se está instalando… Puedes seguir leyendo.");
             hint.setTextColor(AMBER);
         } else if (swapSeen) {
             swapSeen = false;
             boolean ok = XuperSwap.allDone(this);
-            hint.setText(ok ? "Listo: Xuper X1X ya está instalada y en tus Favoritas  ✓" : hintText);
+            hint.setText(ok ? "Listo: tus cuatro Xuper ya están instalados y en tus Favoritas  ✓" : hintText);
             hint.setTextColor(ok ? GREEN : Ui.TEXT);
             for (java.util.Map.Entry<String, TextView> e : installedChips.entrySet()) refreshChip(e.getKey(), e.getValue());
         }
@@ -304,9 +304,11 @@ public final class RecommendationsActivity extends Activity {
             LinearLayout grid = vertical();
             grid.setPadding(0, Ui.u(4), 0, Ui.u(12));
             content.addView(grid, new LinearLayout.LayoutParams(-1, -2));
-            pair(grid, xuperTv(), xuperX1x(), 0);
-            pair(grid, amigonly(), stremio(), 16);
-            pair(grid, moreApps(), supportCard("F"), 16);
+            grid.addView(chooseXuper());
+            pair(grid, xuperTv(), xuperX1x(), 16);
+            pair(grid, xuperGm(), amigonly("D"), 16);
+            pair(grid, stremio("E"), moreApps("F"), 16);
+            pair(grid, supportCard("G"), null, 16);
             // The earlier Xupers, only while one was put back with «Reinstalar Xuper’s».
             View magis = XuperApps.isInstalled(this, XuperApps.MAGIS_PKG) ? magisOld() : null;
             View crystal = XuperApps.isInstalled(this, XuperApps.CRYSTAL_PKG) ? crystalOld() : null;
@@ -337,7 +339,7 @@ public final class RecommendationsActivity extends Activity {
     }
 
     /**
-     * Xuper X1X (com.xutv.x1x, also "Xuper" to Android): in Xuper GM's place since 1.5.8. Opens on live TV, with no
+     * Xuper X1X (com.xutv.x1x, also "Xuper" to Android): since 1.5.8 (in Magis TV's place). Opens on live TV, with no
      * Telegram notice; only its first start shows a message and a few tips, each closed with OK.
      */
     private View xuperX1x() {
@@ -351,6 +353,51 @@ public final class RecommendationsActivity extends Activity {
                 "Listo: elige un canal de la lista de la derecha, o una sección del menú de la izquierda.");
         note(s, "¿Prefieres verlo? En «Tutoriales» (arriba en la pantalla principal) está el video «Cómo usar Xuper X1X».");
         xuperWarning(s, "Xuper X1X");
+        return s;
+    }
+
+    /**
+     * 1.6, first of the guide and big: the four Xupers do the same thing, so the person uses the one they like.
+     */
+    private View chooseXuper() {
+        LinearLayout s = vertical();
+        int pad = Ui.u(22);
+        s.setPadding(pad, Ui.u(20), pad, Ui.u(22));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0x26FFD54F);
+        bg.setStroke(Math.max(1, Ui.u(2)), 0xB3FFD54F);
+        bg.setCornerRadius(Ui.uf(16));
+        s.setBackground(bg);
+        TextView t = Ui.text(this, 30, Ui.medium, 1f);
+        t.setText("Elige el Xuper que más te guste");
+        t.setSingleLine(false);
+        t.setEllipsize(null);
+        s.addView(t);
+        TextView p = Ui.text(this, 19, Ui.regular, 0.9f);
+        p.setText("Xuper TV, Xuper X1X, Xuper GM y XuperAmigOnlyTV sirven para lo mismo: canales en vivo, películas y series. Solo cambia cómo se ven. Usa el que te sea más cómodo; si uno no carga, prueba con otro.");
+        p.setSingleLine(false);
+        p.setEllipsize(null);
+        p.setLineSpacing(0, 1.15f);
+        s.addView(p, margins(0, 10, 0, 0));
+        return s;
+    }
+
+    /**
+     * Xuper GM (com.gm.xupertv, also "Xuper" to Android): back in 1.6 in its developer's new build. Opens on
+     * «Destacados», with a Telegram notice that «No mostrar más» closes for good; live TV is «TV», last in the menu.
+     */
+    private View xuperGm() {
+        LinearLayout s = section("C", 0xFFFF5C8A, "Xuper GM", XuperApps.GM_PKG, XuperApps.GM_VERSION,
+                "Sin cuenta ni contraseña  ·  En Favoritas");
+        paragraph(s, "No necesitas registrarte ni iniciar sesión: ábrela y empieza a ver. Abre en «Destacados», con películas y series; la TV en vivo está en «TV», al final del menú de la izquierda.");
+        subheading(s, "El aviso al abrirla");
+        steps(s,
+                "Al abrirla aparece el aviso «Únete al canal de Telegram» con un código QR. No necesitas unirte.",
+                "Para que no vuelva a salir, presiona ▶ para ir a «No mostrar más» y presiona OK.",
+                "Si solo quieres cerrarlo esta vez, presiona OK en «Cerrar».",
+                "Listo: elige una película o serie, o una sección del menú de la izquierda.");
+        note(s, "¿Prefieres verlo? En «Tutoriales» (arriba en la pantalla principal) está el video «Cómo usar Xuper GM».");
+        xuperWarning(s, "Xuper GM");
         return s;
     }
 
@@ -408,8 +455,8 @@ public final class RecommendationsActivity extends Activity {
                         + name + "»: Aura instala por ti la versión recomendada.");
     }
 
-    private View amigonly() {
-        LinearLayout s = section("C", 0xFF2AABEE, "XuperAmigOnlyTV", "com.xuper.amigonly.tv.new", null,
+    private View amigonly(String letter) {
+        LinearLayout s = section(letter, 0xFF2AABEE, "XuperAmigOnlyTV", "com.xuper.amigonly.tv.new", null,
                 "Inicia sesión con Telegram");
         steps(s,
                 "Abre XuperAmigOnlyTV: aparecerá un código QR.",
@@ -418,11 +465,12 @@ public final class RecommendationsActivity extends Activity {
                 "Elige la opción para unirte al canal y completa la suscripción.",
                 "Regresa a la TV Box y selecciona «Activar», abajo a la derecha.");
         note(s, "Cada cuenta de Telegram puede tener 2 dispositivos vinculados (2 TV Box).");
+        note(s, "¿Prefieres verlo? En «Tutoriales» (arriba en la pantalla principal) está el video «Cómo usar XuperAmigOnlyTV».");
         return s;
     }
 
-    private View stremio() {
-        LinearLayout s = section("D", 0xFF7B5BF5, "Stremio", "com.stremio.one", null,
+    private View stremio(String letter) {
+        LinearLayout s = section(letter, 0xFF7B5BF5, "Stremio", "com.stremio.one", null,
                 "Inicia sesión con un código QR");
         steps(s,
                 "Abre Stremio: aparecerá la pantalla «Login» con un código QR.",
@@ -431,13 +479,14 @@ public final class RecommendationsActivity extends Activity {
                 "Si no tienes cuenta, elige registrarte: escribe tu correo, crea una contraseña y acepta.",
                 "Listo: la TV Box entra sola a tu cuenta en unos segundos.");
         paragraph(s, "El código dura 5 minutos. Si se vence, selecciona «Request a new link» en la TV para obtener uno nuevo.");
+        note(s, "¿Prefieres verlo? En «Tutoriales» (arriba en la pantalla principal) está el video «Cómo entrar a Stremio».");
         note(s, "¿Necesitas los addons (estos sirven para las películas y series gratuitas)? Comunícate por Telegram con @jorge_jbz.");
         qrRow(s, BoxCare.MSG_ADDONS, "Escanéalo con tu celular: se abrirá Telegram con el mensaje para pedir los addons.");
         return s;
     }
 
-    private View moreApps() {
-        LinearLayout s = section("E", 0xFFB388FF, "Instalar otras apps", null, null, null);
+    private View moreApps(String letter) {
+        LinearLayout s = section(letter, 0xFFB388FF, "Instalar otras apps", null, null, null);
         subheading(s, "Opción 1 · Google Play Store");
         paragraph(s, "Abre Play Store, inicia sesión con tu cuenta de Google y busca e instala las apps que quieras.");
         subheading(s, "Opción 2 · Memoria USB");
@@ -450,17 +499,18 @@ public final class RecommendationsActivity extends Activity {
 
     // ------------------------------------------------------------ when each app works ("Horarios")
 
-    /** For whoever uses Xuper TV or Xuper X1X: what to do on a day they do not load (no known schedule yet). */
+    /** For whoever uses Xuper TV, Xuper X1X or Xuper GM: what to do on a day they do not load (no known schedule yet). */
     private View scheduleXuper() {
-        LinearLayout s = section("1", 0xFF5B8CFF, "Si usas Xuper TV o Xuper X1X", null,
-                null, "Xuper TV " + XuperApps.TV_VERSION + "  ·  Xuper X1X " + XuperApps.X1X_VERSION);
+        LinearLayout s = section("1", 0xFF5B8CFF, "Si usas Xuper TV, Xuper X1X o Xuper GM", null,
+                null, "Xuper TV " + XuperApps.TV_VERSION + "  ·  Xuper X1X " + XuperApps.X1X_VERSION
+                        + "  ·  Xuper GM " + XuperApps.GM_VERSION);
         steps(s, NoticeBoard.list(board, "xuper2_pasos",
-                "Si una de ellas no carga, prueba con la otra: son dos servicios distintos.",
+                "Si una de ellas no carga, prueba con otra: son servicios distintos.",
                 "Revisa tu internet con «Probar mi internet» (abajo).",
                 "Si ninguna carga, normalmente es una falla temporal de su servicio y vuelve sola más tarde.",
                 "Mientras tanto, usa Stremio o XuperAmigOnlyTV para seguir disfrutando de tus programas y series favoritas."));
         warning(s, "Importante: no actualices ni desinstales", NoticeBoard.text(board, "xuper2_importante",
-                "Si Xuper TV o Xuper X1X dejan de cargar, o te muestran un aviso para actualizarse, haz caso omiso: no las actualices ni las desinstales.\n\n"
+                "Si Xuper TV, Xuper X1X o Xuper GM dejan de cargar, o te muestran un aviso para actualizarse, haz caso omiso: no las actualices ni las desinstales.\n\n"
                         + "Si ya lo hiciste y dejó de funcionar, entra en «Sistema» › «Reinstalar Xuper’s» para volver a la versión recomendada."));
         return s;
     }
@@ -659,7 +709,7 @@ public final class RecommendationsActivity extends Activity {
                 "Deja al menos 1 GB libre (lo ves arriba en la pantalla principal); con poco espacio todo se vuelve lento.",
                 "Desinstala las apps que no uses.",
                 "Instala apps solo de Play Store o de fuentes de confianza.",
-                "No actualices Xuper TV ni Xuper X1X sin revisar la Guía de uso.");
+                "No actualices Xuper TV, Xuper X1X ni Xuper GM sin revisar la Guía de uso.");
         return s;
     }
 

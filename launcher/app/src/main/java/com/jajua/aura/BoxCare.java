@@ -180,42 +180,6 @@ final class BoxCare {
         return readLine(HDMI + "mode");
     }
 
-    /**
-     * The best mode the TV and the box agree on: most pixels, then progressive, then refresh rate (the firmware
-     * lists only what the TV's EDID and the chip both support). Null when the list cannot be read.
-     */
-    static String bestHdmiMode() {
-        String all = readAll(HDMI + "modes");
-        if (all == null) return null;
-        String best = null;
-        long bestScore = -1;
-        for (String m : all.split("\\s+")) {
-            java.util.regex.Matcher x = java.util.regex.Pattern.compile("(\\d+)x(\\d+)([pi])-(\\d+)").matcher(m);
-            if (!x.matches()) continue; // "auto" and anything unexpected
-            long score = Long.parseLong(x.group(1)) * Long.parseLong(x.group(2)) * 1000
-                    + ("p".equals(x.group(3)) ? 500 : 0) + Long.parseLong(x.group(4));
-            if (score > bestScore) {
-                bestScore = score;
-                best = m;
-            }
-        }
-        return best;
-    }
-
-    /**
-     * Puts the HDMI output on the best mode the TV accepts (e.g. 4K on a 4K TV, 1080p on a Full HD one). The firmware
-     * keeps a fixed mode from the factory, so a better TV would otherwise stay at 1080p. Root, via the box's own adbd.
-     * Worker thread. Returns the mode set, or null when nothing changed.
-     */
-    static String ensureBestHdmi(Context c) {
-        String now = hdmiMode(), best = bestHdmiMode();
-        if (now == null || best == null || best.equals(now.trim())) return null;
-        Log.i(TAG, "HDMI " + now + " -> " + best);
-        StaleSessions.runCommand(c, "su 0 sh -c 'echo " + best + " > " + HDMI + "mode'");
-        String after = hdmiMode();
-        return after != null && after.trim().equals(best) ? best : null;
-    }
-
     private static String readLine(String path) {
         String s = readAll(path);
         return s == null ? null : s.trim();

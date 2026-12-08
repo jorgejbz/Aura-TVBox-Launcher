@@ -324,6 +324,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
         super.onCreate(state);
         Ui.init(this);
         KeyMap.importDefaultsOnce(this);
+        Favorites.order16(this);
         KeyMap.enableServiceOnce(this);
         // Aura's settings shortcuts only where they help; elsewhere Android would ask "Abrir con…" (1.4.5 on HiSilicon).
         SettingsShortcuts.sync(this);
@@ -467,16 +468,18 @@ public final class HomeActivity extends Activity implements Card.Listener {
             final Context xApp = getApplicationContext();
             main.postDelayed(() -> new Thread(() -> checkXupers(xApp), "aura-xupers").start(), 1_500);
         }
-        // 1.5.7: Xuper TV and Xuper GM take the place of Magis TV and Crystal Clear; 1.5.8: Xuper X1X takes Xuper GM's (once; tried again until done).
+        // 1.5.7: Xuper TV and Xuper GM take the place of Magis TV and Crystal Clear; 1.5.8: Xuper X1X takes Magis TV's;
+        // 1.6: Xuper GM comes back in its new build (once; tried again until done).
         XuperSwap.homeShown = true;
         final Context swapApp = getApplicationContext();
         final boolean swapNow = firstStart;
         main.postDelayed(() -> {
             if (XuperSwap.due(swapApp, swapNow)) new Thread(() -> XuperSwap.run(swapApp), "aura-xuper-swap").start();
         }, firstStart ? 25_000 : 3_000);
-        // Best HDMI mode for this TV (a different TV may have been plugged in); only acts when it is not already.
+        // The HDMI mode for this TV (a different TV may have been plugged in): the person's choice, or the best at
+        // 60 Hz; only acts when it is not already, and never moves a mode someone chose outside Aura (Hdmi).
         final Context hdmiApp = getApplicationContext();
-        main.postDelayed(() -> new Thread(() -> BoxCare.ensureBestHdmi(hdmiApp), "aura-hdmi").start(),
+        main.postDelayed(() -> new Thread(() -> Hdmi.ensure(hdmiApp), "aura-hdmi").start(),
                 firstStart ? 25_000 : 2_000);
         firstStart = false;
         // Apps opened with the remote's buttons (KeyMapService) never pass through here: assume "another app".

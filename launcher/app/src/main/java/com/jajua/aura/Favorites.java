@@ -31,13 +31,21 @@ final class Favorites {
             {XuperApps.CRYSTAL_PKG, XuperApps.TV_PKG},
             // Magis TV first: on a box that never had Xuper GM, it is the one removed before Xuper X1X is installed.
             {XuperApps.MAGIS_PKG, XuperApps.X1X_PKG, "x1x_from_magis", XuperApps.GM_PKG},
-            {XuperApps.GM_PKG, XuperApps.X1X_PKG, "x1x_from_gm"},
+            // 1.5.8's {Xuper GM -> Xuper X1X} is gone: since 1.6 Xuper GM stays, next to Xuper X1X (XuperSwap.ADDS).
     };
 
+    private static final String STREMIO = "com.stremio.one";
+    /**
+     * 1.6: the four Xupers lead the row in this order; Stremio leaves it (Xuper GM takes its place) but stays
+     * installed and in «Apps». The person's own row gets the same change once ({@link #order16}).
+     */
+    static final List<String> XUPERS = Arrays.asList(XuperApps.TV_PKG, XuperApps.X1X_PKG, XuperApps.GM_PKG, AMIGONLY);
+    private static final String ORDER_16 = "favorites_16";
+
     private static final List<String> DEFAULTS = Arrays.asList(
-            "com.stremio.one",
             XuperApps.TV_PKG,
             XuperApps.X1X_PKG,
+            XuperApps.GM_PKG,
             AMIGONLY,
             "com.netflix.ninja",
             "com.amazon.amazonvideo.livingroom",
@@ -69,6 +77,7 @@ final class Favorites {
                 if (at >= 0 && installed.contains(s[1]) && !baked.contains(s[1])) baked.set(at, s[1]);
             }
         }
+        if (baked != null) baked = lead(baked, true);
         List<String> source = saved == null ? (baked != null ? baked : DEFAULTS)
                 : saved.isEmpty() ? new ArrayList<String>() : Arrays.asList(saved.split(","));
         List<String> out = new ArrayList<>();
@@ -76,6 +85,28 @@ final class Favorites {
             if (installed.contains(pkg) && !out.contains(pkg)) out.add(pkg);
         }
         return out;
+    }
+
+    /** The four Xupers first, in order, then the rest as it was; {@code dropStremio}: Stremio leaves the row. */
+    private static List<String> lead(List<String> row, boolean dropStremio) {
+        List<String> out = new ArrayList<>(XUPERS);
+        for (String pkg : row) {
+            if (out.contains(pkg) || (dropStremio && STREMIO.equals(pkg))) continue;
+            out.add(pkg);
+        }
+        return out;
+    }
+
+    /**
+     * 1.6, once: a row the person edited gets Xuper GM in Stremio's place and the four Xupers first, the rest in the
+     * person's own order. Apps that are not installed are left out of the row anyway (see {@link #get}).
+     */
+    static void order16(Context c) {
+        SharedPreferences p = prefs(c);
+        if (p.getBoolean(ORDER_16, false)) return;
+        String saved = p.getString(KEY, null);
+        if (saved != null && !saved.isEmpty()) set(c, lead(Arrays.asList(saved.split(",")), true));
+        p.edit().putBoolean(ORDER_16, true).apply();
     }
 
     static void set(Context c, List<String> packages) {
