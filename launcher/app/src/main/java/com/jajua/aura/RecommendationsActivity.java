@@ -428,7 +428,7 @@ public final class RecommendationsActivity extends Activity {
                 "Al terminar ese periodo puedes:\n•  Borrar los datos de la app para volver a tener el periodo gratis (si el servicio lo permite).\n•  Iniciar sesión con tu cuenta de Xuper.",
                 "¿Aún no tienes cuenta? Regístrate desde la misma opción de vinculación: escribe tu correo, espera el código de verificación que te llegará, escríbelo y listo.");
         warning(s, "No actualices esta app",
-                "Al abrirla puede aparecer «Actualización de versión»: elige siempre «Cancelar», nunca «Actualizar». No la actualices a otra versión sin revisar antes esta guía de uso. Si ya la actualizaste y dejó de funcionar, usa «Reinstalar Xuper’s» en Sistema para volver a la versión recomendada.");
+                "Al abrirla puede aparecer «Actualización de versión»: elige siempre «Cancelar», nunca «Actualizar». No la actualices a otra versión sin revisar antes esta guía de uso. Si ya la actualizaste y dejó de funcionar, usa «Revisión de Xupers» en la pantalla principal para volver a la versión recomendada.");
         return s;
     }
 
@@ -442,8 +442,8 @@ public final class RecommendationsActivity extends Activity {
                 "Entonces no tienes la versión " + CRYSTAL_VERSION + " que necesitas. Reinstala Xuper Crystal Clear desde su opción en Aura:");
         steps(s,
                 "Regresa a la pantalla principal de Aura.",
-                "Entra en «Sistema».",
-                "Elige «Reinstalar Xuper’s», junto a «Buscar actualizaciones».",
+                "Entra en «Revisión de Xupers».",
+                "Elige «Reinstalar Xuper’s», en «Más opciones».",
                 "Selecciona «Xuper Crystal Clear» y confirma.");
         paragraph(s, "Aura descarga e instala la versión oficial por ti.");
         return s;
@@ -451,7 +451,7 @@ public final class RecommendationsActivity extends Activity {
 
     private void xuperWarning(LinearLayout s, String name) {
         warning(s, "No actualices esta app",
-                "Si al abrirla te pide actualizarse, elige siempre «Cancelar». No la actualices ni la desinstales sin revisar antes esta guía de uso. Si ya la actualizaste y dejó de funcionar, entra en «Sistema» › «Reinstalar Xuper’s» y elige «"
+                "Si al abrirla te pide actualizarse, elige siempre «Cancelar». No la actualices ni la desinstales sin revisar antes esta guía de uso. Si ya la actualizaste y dejó de funcionar, entra en «Revisión de Xupers» (pantalla principal) y elige «"
                         + name + "»: Aura instala por ti la versión recomendada.");
     }
 
@@ -511,7 +511,7 @@ public final class RecommendationsActivity extends Activity {
                 "Mientras tanto, usa Stremio o XuperAmigOnlyTV para seguir disfrutando de tus programas y series favoritas."));
         warning(s, "Importante: no actualices ni desinstales", NoticeBoard.text(board, "xuper2_importante",
                 "Si Xuper TV, Xuper X1X o Xuper GM dejan de cargar, o te muestran un aviso para actualizarse, haz caso omiso: no las actualices ni las desinstales.\n\n"
-                        + "Si ya lo hiciste y dejó de funcionar, entra en «Sistema» › «Reinstalar Xuper’s» para volver a la versión recomendada."));
+                        + "Si ya lo hiciste y dejó de funcionar, entra en «Revisión de Xupers» (pantalla principal) y elige la app para volver a la versión recomendada."));
         return s;
     }
 

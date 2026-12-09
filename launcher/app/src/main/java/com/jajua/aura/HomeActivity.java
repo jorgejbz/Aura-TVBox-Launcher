@@ -558,18 +558,12 @@ public final class HomeActivity extends Activity implements Card.Listener {
                     View v = tileRow.getChildAt(i);
                     if (!(v instanceof Card) || !"tile:update".equals(((Card) v).entry.key)) continue;
                     Card card = (Card) v;
-                    // An update (amber number) is not the same as an app you could add (lavender "+n",
-                    // and the tile says "Apps nuevas"), so nobody takes a new app for an update.
-                    if (n[0] > 0) {
-                        card.setBadge(n[0]);
-                        card.setLabel(getString(R.string.tile_update));
-                    } else if (n[1] > 0) {
-                        card.setBadge("+" + (n[1] > 9 ? "9" : n[1]), Ui.ACCENT);
-                        card.setLabel(getString(R.string.tile_new_apps));
-                    } else {
-                        card.setBadge(0);
-                        card.setLabel(getString(R.string.tile_update));
-                    }
+                    // «Revisión de Xupers» (1.6.2): app updates (amber number) and apps you could add (lavender
+                    // "+n"); Aura's own update is the header's pill and «Sistema», not this tile.
+                    int updates = n[0] - (newer != null ? 1 : 0);
+                    if (updates > 0) card.setBadge(updates);
+                    else if (n[1] > 0) card.setBadge("+" + (n[1] > 9 ? "9" : n[1]), Ui.ACCENT);
+                    else card.setBadge(0);
                 }
             });
         });
@@ -1537,7 +1531,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
     public void onCardClicked(Card card) {
         if (card.entry.key.equals("tile:info")) showSystemInfo();
         else if (card.entry.key.equals("tile:keys")) showKeyMap();
-        else if (card.entry.key.equals("tile:update")) startActivity(new Intent(this, UpdateActivity.class));
+        else if (card.entry.key.equals("tile:update")) startActivity(new Intent(this, XupersActivity.class));
         else if (preparing() && card.entry.isApp()) {
             final Entry e = card.entry;
             askToWait(e.label, () -> launch(e.intent, e.label, null));
@@ -1778,29 +1772,6 @@ public final class HomeActivity extends Activity implements Card.Listener {
                         new Intent(this, UpdateActivity.class)))
                 .show();
         if (dialog.getWindow() != null) dialog.getWindow().setLayout(Ui.u(760), -2);
-        addReinstallButton(dialog);
-    }
-
-    /**
-     * "Reinstalar Xuper's", right after "Buscar actualizaciones" in the dialog's own button bar (an alert
-     * dialog has only three buttons), with the very same button style.
-     */
-    private void addReinstallButton(AlertDialog d) {
-        android.widget.Button neutral = d.getButton(AlertDialog.BUTTON_NEUTRAL);
-        if (neutral == null || !(neutral.getParent() instanceof ViewGroup)) return;
-        ViewGroup bar = (ViewGroup) neutral.getParent();
-        android.widget.Button b = new android.widget.Button(d.getContext(), null,
-                android.R.attr.buttonBarButtonStyle);
-        b.setText(R.string.xr_button);
-        b.setTextColor(neutral.getTextColors());
-        b.setTextSize(TypedValue.COMPLEX_UNIT_PX, neutral.getTextSize());
-        b.setTypeface(neutral.getTypeface());
-        b.setOnClickListener(v -> {
-            d.dismiss();
-            startActivity(new Intent(this, ReinstallActivity.class));
-        });
-        bar.addView(b, bar.indexOfChild(neutral) + 1,
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     /** Shows the port's real state afterwards: a firmware can refuse the change. */

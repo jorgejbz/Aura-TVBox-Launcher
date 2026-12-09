@@ -207,6 +207,15 @@
             android:label="@string/sp_title"
             android:theme="@style/Theme.Aura.Transparent" />
 
+        <!-- «Revisión de Xupers» (home tile): each Xuper against the release, and new apps (XupersActivity). -->
+        <activity
+            android:name=".XupersActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/xv_title"
+            android:theme="@style/Theme.Aura.Transparent" />
+
         <!-- Ajustes › "Resolución de pantalla": Automática (best at 60 Hz) or a mode the TV takes (Hdmi). -->
         <activity
             android:name=".ResolutionActivity"
