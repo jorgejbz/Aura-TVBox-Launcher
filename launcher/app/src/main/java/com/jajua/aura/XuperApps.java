@@ -376,8 +376,14 @@ final class XuperApps {
 
     /** The hash SHA256SUMS.txt lists for the target's file, or null (no internet, not listed). Worker thread. */
     static String publishedHash(Target t) {
+        String sums = publishedSums();
+        return sums == null ? null : expectedHash(sums, t.file);
+    }
+
+    /** The release's SHA256SUMS.txt, or null (no internet). Worker thread. */
+    static String publishedSums() {
         try {
-            return expectedHash(new String(fetch(base() + SUMS, null, null), "UTF-8"), t.file);
+            return new String(fetch(base() + SUMS, null, null), "UTF-8");
         } catch (IOException e) {
             return null;
         }

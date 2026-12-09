@@ -469,7 +469,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
             main.postDelayed(() -> new Thread(() -> checkXupers(xApp), "aura-xupers").start(), 1_500);
         }
         // 1.5.7: Xuper TV and Xuper GM take the place of Magis TV and Crystal Clear; 1.5.8: Xuper X1X takes Magis TV's;
-        // 1.6: Xuper GM comes back in its new build (once; tried again until done).
+        // 1.6: Xuper GM comes back in its new build; 1.6.2: the Xupers follow the release's builds (every 6 hours).
         XuperSwap.homeShown = true;
         final Context swapApp = getApplicationContext();
         final boolean swapNow = firstStart;

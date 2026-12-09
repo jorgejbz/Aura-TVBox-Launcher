@@ -15,7 +15,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * Aura 1.5.7: Xuper TV and Xuper GM replace Xuper (Magis TV) and Xuper Crystal Clear, once per box, by themselves.
  * Aura 1.5.8: Xuper X1X replaces Xuper GM (or Magis TV, on a box that never had Xuper GM).
- * Aura 1.6: Xuper GM comes back next to Xuper X1X, in its developer's new build ({@link #ADDS}, {@link #gmBuild}).
+ * Aura 1.6: Xuper GM comes back next to Xuper X1X, in its developer's new build ({@link #ADDS}).
+ * Aura 1.6.2: the Xupers on the box are kept on the release's builds ({@link #builds}), so a new build of an app reaches
+ * the boxes by replacing its file in the "xupers" release, with no new Aura.
  *
  * For each pair of {@link Favorites#XUPER_SWAPS}: the new app is downloaded from the "xupers" release and checked
  * against SHA256SUMS.txt ({@link XuperApps}); it takes the old one's place in the person's Favorites and remote
@@ -64,16 +66,29 @@ final class XuperSwap {
             {XuperApps.GM_PKG, "gm_added_16"},
     };
     /**
-     * Xuper GM's new build is checked once (it has the same version as the old one): the installed file is compared
-     * with XuperGM.apk of the release and replaced (an update, the data stays) when it differs.
+     * 1.6.2: the Xupers kept on the release's build. New builds often keep the version of the old one, so the installed
+     * file is compared with the published hash, not the version.
      */
-    private static final String GM_BUILD = "gm_build_16";
+    static final String[] BUILDS = {XuperApps.TV_PKG, XuperApps.X1X_PKG, XuperApps.GM_PKG};
+    /** When the builds last matched the release; checked again after {@link #BUILDS_MS}. */
+    private static final String LAST_BUILDS = "last_builds";
+    private static final long BUILDS_MS = 6 * 3600_000L;
+    /** + package: a published hash not to try again (other signer, older version, or failed {@link #MAX_FAILS} times). */
+    private static final String SKIP = "skip_";
+    /** + package: "hash:count" of failed installs of that hash. */
+    private static final String FAILS = "fails_";
+    private static final int MAX_FAILS = 3;
 
+    /** The swaps and adds are done (the builds check never ends: it runs every {@link #BUILDS_MS}). */
     static boolean allDone(Context c) {
         for (String[] s : Favorites.XUPER_SWAPS) if (!done(c, s)) return false;
         SharedPreferences p = prefs(c);
         for (String[] a : ADDS) if (!p.getBoolean(a[1], false)) return false;
-        return p.getBoolean(GM_BUILD, false);
+        return true;
+    }
+
+    private static boolean buildsDue(Context c) {
+        return System.currentTimeMillis() - prefs(c).getLong(LAST_BUILDS, 0) > BUILDS_MS;
     }
 
     /** The preference that marks a pair done: its third element, or (the pairs of 1.5.7) the new app's package. */
@@ -92,8 +107,10 @@ final class XuperSwap {
 
     /** True when a try is due: something left to do, and the last try was long enough ago (or {@code now}). */
     static boolean due(Context c, boolean now) {
-        if (running || allDone(c)) return false;
-        if (now || System.currentTimeMillis() - prefs(c).getLong(LAST_TRY, 0) > RETRY_MS) return true;
+        if (running) return false;
+        boolean retry = now || System.currentTimeMillis() - prefs(c).getLong(LAST_TRY, 0) > RETRY_MS;
+        if (allDone(c)) return retry && buildsDue(c);
+        if (retry) return true;
         // Only the removal of an old one is left (it waited for the home screen): no download, so right away.
         for (String[] s : Favorites.XUPER_SWAPS) {
             if (!done(c, s) && !installed(c, s[1])) return false;
@@ -120,8 +137,8 @@ final class XuperSwap {
                 if (add(c, a[0])) p.edit().putBoolean(a[1], true).apply();
                 else all = false;
             }
-            if (!p.getBoolean(GM_BUILD, false)) {
-                if (gmBuild(c)) p.edit().putBoolean(GM_BUILD, true).apply();
+            if (buildsDue(c)) {
+                if (builds(c)) p.edit().putLong(LAST_BUILDS, System.currentTimeMillis()).apply();
                 else all = false;
             }
             return all;
@@ -182,27 +199,56 @@ final class XuperSwap {
     }
 
     /**
-     * 1.6: Xuper GM is the release's build (the developer's one that no longer overheats the box). The old build has
-     * the same version, so the installed file is compared with the published hash; a different one is replaced over
-     * (same signer: an update that keeps its data), only with Aura in front (nobody is watching it). True when done
-     * (also when Xuper GM is not on the box: the person removed it).
+     * 1.6.2: each Xuper of {@link #BUILDS} on the box is the release's file. One whose file differs from the published
+     * hash is replaced over (same signer: an update that keeps its data), only with Aura in front, so nobody is
+     * watching it. One with another signer or a newer version (the person updated it) is left alone, and so is a
+     * build that failed to install {@link #MAX_FAILS} times. Apps not on the box are not added here. True when every
+     * one is settled (false: no internet, Aura not in front, or a failure: tried again later).
      */
-    private static boolean gmBuild(Context c) {
-        if (!installed(c, XuperApps.GM_PKG)) return true;
-        XuperApps.Target t = XuperApps.target(XuperApps.GM_PKG);
-        String want = XuperApps.publishedHash(t);
-        if (want == null) return false; // No internet: later.
-        if (want.equalsIgnoreCase(XuperApps.installedHash(c, t.pkg))) return true;
-        if (!auraShown()) return false;
-        XuperApps.Check check = download(c, t);
-        if (check == null) return false;
-        if (!check.sameSigner) {
-            Log.w(TAG, "Xuper GM: installed one has another signer, left alone");
-            return true;
+    private static boolean builds(Context c) {
+        String sums = XuperApps.publishedSums();
+        if (sums == null) return false;
+        SharedPreferences p = prefs(c);
+        boolean ok = true;
+        for (String pkg : BUILDS) {
+            XuperApps.Target t = XuperApps.target(pkg);
+            if (t == null || !installed(c, pkg)) continue;
+            String want = XuperApps.expectedHash(sums, t.file);
+            if (want == null || want.equalsIgnoreCase(p.getString(SKIP + pkg, null))) continue;
+            if (want.equalsIgnoreCase(XuperApps.installedHash(c, pkg))) continue;
+            if (!auraShown()) {
+                ok = false;
+                continue;
+            }
+            XuperApps.Check check = download(c, t);
+            if (check == null) {
+                ok = false;
+                continue;
+            }
+            if (!check.sameSigner || check.downgrade()) {
+                Log.w(TAG, pkg + ": published build not applied (" + (check.sameSigner ? "older" : "other signer") + ")");
+                p.edit().putString(SKIP + pkg, want).apply();
+                continue;
+            }
+            if (!auraShown() || !install(c, t, check)) {
+                // Left Aura during the download (later), or the install failed (counted, given up after a few).
+                if (auraShown()) failed(p, pkg, want);
+                ok = false;
+                continue;
+            }
+            p.edit().remove(FAILS + pkg).apply();
+            Log.i(TAG, pkg + ": release build installed");
         }
-        if (!install(c, t, check)) return false;
-        Log.i(TAG, "Xuper GM: new build installed");
-        return true;
+        return ok;
+    }
+
+    private static void failed(SharedPreferences p, String pkg, String hash) {
+        String prev = p.getString(FAILS + pkg, "");
+        int n = prev.startsWith(hash + ":") ? Integer.parseInt(prev.substring(hash.length() + 1)) + 1 : 1;
+        SharedPreferences.Editor e = p.edit().putString(FAILS + pkg, hash + ":" + n);
+        if (n >= MAX_FAILS) e.putString(SKIP + pkg, hash);
+        e.apply();
+        Log.w(TAG, pkg + ": install failed (" + n + ")");
     }
 
     /** True when the app is gone. */
