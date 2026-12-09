@@ -28,8 +28,10 @@ final class SidePanel {
 
     final LinearLayout list;
     final TextView subtitle;
+    private final LinearLayout side;
 
-    private SidePanel(LinearLayout list, TextView subtitle) {
+    private SidePanel(LinearLayout side, LinearLayout list, TextView subtitle) {
+        this.side = side;
         this.list = list;
         this.subtitle = subtitle;
     }
@@ -69,12 +71,41 @@ final class SidePanel {
         scroll.addView(list);
         side.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         a.setContentView(root);
-        return new SidePanel(list, sub);
+        return new SidePanel(side, list, sub);
     }
 
     void setSubtitle(CharSequence s) {
         subtitle.setText(s);
         subtitle.setVisibility(s == null ? View.GONE : View.VISIBLE);
+    }
+
+    /** A fixed line at the panel's foot, always in view: "Pulsa [← Atrás] para volver a Aura". */
+    void backHint(Context c, int before, int key, int after) {
+        LinearLayout foot = new LinearLayout(c);
+        foot.setOrientation(LinearLayout.HORIZONTAL);
+        foot.setGravity(Gravity.CENTER_VERTICAL);
+        foot.setPadding(Ui.u(18), Ui.u(9), Ui.u(18), Ui.u(11));
+        foot.setBackgroundColor(Ui.BG);
+        TextView a = Ui.text(c, 9f, Ui.regular, 0.7f);
+        a.setText(before);
+        TextView k = Ui.text(c, 9f, Ui.medium, 1f);
+        k.setText(key);
+        k.setPadding(Ui.u(7), Ui.u(2), Ui.u(7), Ui.u(2));
+        android.graphics.drawable.GradientDrawable chip = new android.graphics.drawable.GradientDrawable();
+        chip.setCornerRadius(Ui.u(6));
+        chip.setColor(0x26FFFFFF);
+        chip.setStroke(Math.max(1, Ui.u(1) / 2), 0x80FFFFFF);
+        k.setBackground(chip);
+        TextView b = Ui.text(c, 9f, Ui.regular, 0.7f);
+        b.setText(after);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(Ui.u(5), 0, Ui.u(5), 0);
+        foot.addView(a);
+        foot.addView(k, lp);
+        foot.addView(b);
+        side.addView(foot, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     /** A small lavender section title, like "Dispositivo" in the TV settings. */

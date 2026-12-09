@@ -1897,14 +1897,70 @@ public final class HomeActivity extends Activity implements Card.Listener {
                 e.label, null));
         if (e.removable) {
             labels.add(getString(R.string.opt_uninstall));
-            actions.add(() -> launch(new Intent(Intent.ACTION_DELETE,
-                    Uri.fromParts("package", e.packageName, null)), e.label, null));
+            actions.add(() -> askUninstall(e));
         }
 
         dialog = new AlertDialog.Builder(this)
                 .setTitle(e.label)
                 .setItems(labels.toArray(new CharSequence[0]), (d, which) -> actions.get(which).run())
                 .show();
+    }
+
+    /** Aura's own question, in Aura's dark dialog, before an app is removed. */
+    private void askUninstall(Entry e) {
+        dialog = new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.un_title, e.label))
+                .setMessage(getString(R.string.un_message, e.label))
+                .setPositiveButton(R.string.opt_uninstall, (d, w) -> uninstall(e))
+                .setNegativeButton(R.string.xr_cancel, null)
+                .show();
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus(); // Removing is never the default.
+    }
+
+    /**
+     * Aura removes the app itself through the box's own adb (as the Xuper swaps do), so Android's white uninstall
+     * screen never shows, on Rockchip and HiSilicon alike. Only when that is not possible (a PC holding the adb
+     * connection, a firmware without it) Android's own screen asks instead.
+     */
+    private void uninstall(Entry e) {
+        final String pkg = e.packageName;
+        final CharSequence label = e.label;
+        dialog = new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.un_title_doing, label))
+                .setMessage(getString(R.string.un_doing, label))
+                .setCancelable(false)
+                .show();
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            String out = StaleSessions.runCommand(app, "pm uninstall " + pkg);
+            android.util.Log.i("AuraUninstall", "pm uninstall " + pkg + ": " + (out == null ? "(no adb)" : out.trim()));
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                if (dialog != null) dialog.dismiss();
+                if (isInstalled(pkg)) {
+                    launch(new Intent(Intent.ACTION_DELETE, Uri.fromParts("package", pkg, null)), label, null);
+                    return;
+                }
+                dialog = new AlertDialog.Builder(this)
+                        .setTitle(getString(R.string.un_title_doing, label))
+                        .setMessage(getString(R.string.un_done, label))
+                        .setPositiveButton(R.string.up_close, null)
+                        .show();
+                // Some boxes (HiSilicon) leave no button focused after the progress dialog: OK must close this.
+                android.widget.Button close = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                close.setFocusable(true);
+                close.requestFocus();
+            });
+        }, "uninstall").start();
+    }
+
+    private boolean isInstalled(String pkg) {
+        try {
+            getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (android.content.pm.PackageManager.NameNotFoundException ex) {
+            return false;
+        }
     }
 
     /** Adds {@code pkg} at the end (position -1) or moves it to {@code position}. */

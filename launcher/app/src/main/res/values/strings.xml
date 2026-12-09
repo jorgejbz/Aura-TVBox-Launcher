@@ -88,6 +88,13 @@
     <string name="opt_move_right">Mover a la derecha</string>
     <string name="opt_info">Información de la app</string>
     <string name="opt_uninstall">Desinstalar</string>
+    <string name="un_title">¿Desinstalar %1$s?</string>
+    <string name="un_message">Se quitará %1$s de la TV Box junto con sus datos y la sesión que tengas iniciada en ella.</string>
+    <string name="un_title_doing">Desinstalar %1$s</string>
+    <string name="un_doing">Desinstalando %1$s…
+
+No apagues la TV Box.</string>
+    <string name="un_done">Listo: %1$s se desinstaló.</string>
     <string name="err_launch">No se pudo abrir %1$s</string>
     <string name="net_ethernet">Ethernet</string>
     <string name="net_wifi">Wi-Fi</string>
@@ -259,6 +266,9 @@
     <string name="xv_app_update">Actualización a la versión %1$s  ·  OK para instalarla</string>
     <string name="xv_apps_none">No hay apps nuevas por ahora</string>
     <string name="xv_apps_error">No se pudo revisar: revisa tu internet  ·  OK para intentar otra vez</string>
+    <string name="xv_back_a">Pulsa</string>
+    <string name="xv_back_key">← Atrás</string>
+    <string name="xv_back_b">para volver a Aura</string>
     <string name="xv_sec_more">Más versiones de Xuper</string>
 
     <!-- Reinstalar Xuper's -->

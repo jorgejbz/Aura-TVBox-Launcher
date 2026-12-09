@@ -46,6 +46,7 @@ public final class XupersActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         panel = SidePanel.show(this, getString(R.string.xv_title));
+        panel.backHint(this, R.string.xv_back_a, R.string.xv_back_key, R.string.xv_back_b);
         load();
     }
 
