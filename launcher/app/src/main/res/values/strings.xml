@@ -248,7 +248,7 @@
     <string name="xv_sec_xupers">Tus Xupers</string>
     <string name="xv_ok">Al día ✓  ·  versión %1$s (la recomendada)</string>
     <string name="xv_missing">No está instalada  ·  recomendada: %1$s  ·  OK para instalarla</string>
-    <string name="xv_better">Hay una versión mejorada de la %1$s (recomendada)  ·  OK para instalarla</string>
+    <string name="xv_better">Versión mejorada de la %1$s  ·  OK para instalarla</string>
     <string name="xv_other">Tienes la %1$s; la recomendada es la %2$s  ·  OK para cambiarla</string>
     <string name="xv_offline">Tienes la %1$s  ·  recomendada: %2$s</string>
     <string name="xv_sec_apps">Apps nuevas</string>

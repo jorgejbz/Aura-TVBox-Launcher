@@ -128,9 +128,16 @@ public final class XupersActivity extends Activity {
                     new Intent(this, ReinstallActivity.class).putExtra(ReinstallActivity.EXTRA_PKG, pkg)
                             .putExtra(ReinstallActivity.EXTRA_NOW, now)
                             .putExtra(ReinstallActivity.EXTRA_FORCE, forceIt)));
+            wrap(r);
             if (first == null) first = r;
         }
         return first;
+    }
+
+    /** Up to two lines under a name, so a long state ("Hay una versión mejorada…") is never cut. */
+    private static void wrap(SidePanel.Row r) {
+        r.sub.setSingleLine(false);
+        r.sub.setMaxLines(2);
     }
 
     /** The "apps" release: new apps and updates for this box (the first look at a new file downloads it once). */
@@ -158,11 +165,11 @@ public final class XupersActivity extends Activity {
                     panel.row(this, null, getString(R.string.xv_apps_none), null, null, v -> load());
                 } else {
                     for (AppsCatalog.Offer o : got) {
-                        panel.row(this, null, o.label, getString(o.update ? R.string.xv_app_update
+                        wrap(panel.row(this, null, o.label, getString(o.update ? R.string.xv_app_update
                                 : R.string.xv_app_new, o.versionName), null, v -> {
                             AppsCatalog.last = got;
                             startActivity(new Intent(this, AppsActivity.class));
-                        });
+                        }));
                     }
                 }
                 panel.section(this, R.string.xv_sec_more);
