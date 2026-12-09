@@ -387,7 +387,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
         // The copy is light (one 400 KB file), so only a box at the warning heat waits; and it is retried every
         // 5 minutes for an hour, because the box's adbd serves one connection at a time (a PC connected to it,
         // the cleanup or the essential apps make a try fail) and an update must not stay out of /system until
-        // the next start: a factory reset would bring the older Aura back (192.168.101.27, 2026-12-04).
+        // the next start: a factory reset would bring the older Aura back (a test box, 2026-12-04).
         main.postDelayed(() -> new Thread(() -> {
             for (int i = 0; i < 12; i++) {
                 if (HeatGuard.waitCool(HeatGuard.WARN, 10 * 60_000L) && SystemUpgrade.syncAuraCopy(app)) break;
@@ -2035,7 +2035,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
         main.removeCallbacks(adbRecheck);
         if (SystemInfo.adbNetworkPort() > 0) {
             // Look again while it shows: the welcome closes ADB in the background, and the home screen used to
-            // draw before adbd stopped and keep "ADB abierto" on screen (192.168.101.27, 2026-12-04).
+            // draw before adbd stopped and keep "ADB abierto" on screen (a test box, 2026-12-04).
             main.postDelayed(adbRecheck, 5_000);
             android.text.SpannableString s = new android.text.SpannableString(
                     text + "  ·  " + getString(R.string.status_adb_open));

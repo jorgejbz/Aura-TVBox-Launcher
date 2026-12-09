@@ -61,7 +61,7 @@ done
 mylog "first boot after reset: installing apps from $PKGS"
 
 # Gently: the first boot after a reset also has Google Play Services compiling, and six installs in a row with
-# dex2oat on every core took an RK3228A to 112 °C in 3 minutes (192.168.101.27, 2026-12-04; it resets at 120 and
+# dex2oat on every core took an RK3228A to 112 °C in 3 minutes (a test box, 2026-12-04; it resets at 120 and
 # its storage fails from ~109). So each app waits until the chip is below COOL °C (at most 5 minutes), and app
 # compiling uses 2 cores for the first 15 minutes of this boot (Google's compile included), then all again.
 COOL=90

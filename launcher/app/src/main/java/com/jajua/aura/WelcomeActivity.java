@@ -550,7 +550,7 @@ public final class WelcomeActivity extends Activity {
         });
         b.setOnClickListener(v -> action.run());
         // The focused button grows 6 %: its containers must not clip it (the left edge of "Elegir mi Wi-Fi" was
-        // cut off, 192.168.101.27, 2026-12-04).
+        // cut off, a test box, 2026-12-04).
         b.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
@@ -574,7 +574,7 @@ public final class WelcomeActivity extends Activity {
         a.setRepeatMode(android.animation.ValueAnimator.REVERSE);
         // A few blinks, then steady: an endless animation redraws the whole 1080p screen 60 times a second for as
         // long as the box waits here (hours, for a box waiting for its owner), and that alone took an RK3228A from
-        // 100 to 114 °C in a minute and reset it (192.168.101.27, 2026-12-04).
+        // 100 to 114 °C in a minute and reset it (a test box, 2026-12-04).
         a.setRepeatCount(PULSES);
         a.addListener(new android.animation.AnimatorListenerAdapter() {
             @Override
