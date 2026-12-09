@@ -239,7 +239,26 @@ final class XuperSwap {
             p.edit().remove(FAILS + pkg).apply();
             Log.i(TAG, pkg + ": release build installed");
         }
+        int left = 0;
+        for (String pkg : BUILDS) {
+            XuperApps.Target t = XuperApps.target(pkg);
+            if (t == null || !installed(c, pkg)) continue;
+            String want = XuperApps.expectedHash(sums, t.file);
+            if (want != null && !want.equalsIgnoreCase(XuperApps.installedHash(c, pkg))) left++;
+        }
+        setPending(c, left);
         return ok;
+    }
+
+    /** Installed Xupers whose file is not the release's (the home tile shows the number). */
+    private static final String PENDING = "pending";
+
+    static int pending(Context c) {
+        return prefs(c).getInt(PENDING, 0);
+    }
+
+    static void setPending(Context c, int n) {
+        prefs(c).edit().putInt(PENDING, n).apply();
     }
 
     private static void failed(SharedPreferences p, String pkg, String hash) {

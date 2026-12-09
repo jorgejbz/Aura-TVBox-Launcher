@@ -530,6 +530,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
         final Context app = getApplicationContext();
         catalog.execute(() -> {
             final int[] n = AppsCatalog.pendingCounts(app);
+            final int xupers = XuperSwap.pending(app);
             final String newer = AppsCatalog.auraNewerVersion(app);
             // At most hourly while the box stays on; a change shows the dot right away (one more pass).
             if (NoticeBoard.refreshIfStale(app, 60 * 60 * 1000L)) main.post(this::refreshBadge);
@@ -558,12 +559,10 @@ public final class HomeActivity extends Activity implements Card.Listener {
                     View v = tileRow.getChildAt(i);
                     if (!(v instanceof Card) || !"tile:update".equals(((Card) v).entry.key)) continue;
                     Card card = (Card) v;
-                    // «Revisión de Xupers» (1.6.2): app updates (amber number) and apps you could add (lavender
-                    // "+n"); Aura's own update is the header's pill and «Sistema», not this tile.
-                    int updates = n[0] - (newer != null ? 1 : 0);
-                    if (updates > 0) card.setBadge(updates);
-                    else if (n[1] > 0) card.setBadge("+" + (n[1] > 9 ? "9" : n[1]), Ui.ACCENT);
-                    else card.setBadge(0);
+                    // «Revisión de Xupers» (1.6.2): a number only for updates of what the box has (an app of the
+                    // "apps" folder, or a Xuper that is not the release's file). Apps not installed are listed
+                    // inside, without a number; Aura's own update is the header's pill and «Sistema».
+                    card.setBadge(n[0] - (newer != null ? 1 : 0) + xupers);
                 }
             });
         });

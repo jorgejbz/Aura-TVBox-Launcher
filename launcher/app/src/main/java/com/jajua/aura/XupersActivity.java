@@ -14,11 +14,14 @@ import java.util.List;
  * «Revisión de Xupers» (the home screen's tile, 1.6.2): each recommended Xuper on one line with its state against the
  * "xupers" release (up to date, a better build, missing, another version), OK puts the right one on through
  * {@link ReinstallActivity}; below, the new apps and updates of the "apps" release ({@link AppsCatalog}), OK opens
- * {@link AppsActivity} to install them. Aura's own update lives in «Sistema».
+ * {@link AppsActivity} to install them; then «Más versiones de Xuper» (Crystal Clear, Magis TV), each with its
+ * recommended version. Aura's own update lives in «Sistema».
  */
 public final class XupersActivity extends Activity {
     /** The Xupers checked here, in the order of Favorites. */
-    private static final String[] PKGS = {XuperApps.TV_PKG, XuperApps.X1X_PKG, XuperApps.GM_PKG};
+    private static final String[] PKGS = XuperSwap.BUILDS;
+    /** The earlier Xupers, offered below the new apps. */
+    private static final String[] OLD = {XuperApps.CRYSTAL_PKG, XuperApps.MAGIS_PKG};
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private SidePanel panel;
@@ -59,49 +62,64 @@ public final class XupersActivity extends Activity {
         final Context app = getApplicationContext();
         new Thread(() -> {
             String sums = XuperApps.publishedSums();
-            List<State> states = new ArrayList<>();
-            for (String pkg : PKGS) {
-                State s = new State();
-                s.t = XuperApps.target(pkg);
-                if (s.t == null) continue;
-                s.have = XuperApps.installedVersion(app, s.t);
-                s.known = sums != null;
-                if (s.have != null && sums != null) {
-                    String want = XuperApps.expectedHash(sums, s.t.file);
-                    s.matches = want != null && want.equalsIgnoreCase(XuperApps.installedHash(app, pkg));
-                }
-                states.add(s);
-            }
+            List<State> states = states(app, PKGS, sums), old = states(app, OLD, sums);
+            if (sums != null) XuperSwap.setPending(app, pending(states));
             main.post(() -> {
                 if (mine != run || isFinishing()) return;
-                showXupers(states);
-                loadApps(mine);
+                panel.list.removeAllViews();
+                panel.section(this, R.string.xv_sec_xupers);
+                SidePanel.Row first = rows(states);
+                if (first != null) first.view.requestFocus();
+                int n = pending(states);
+                boolean offline = sums == null;
+                panel.setSubtitle(offline ? getString(R.string.xv_no_internet)
+                        : n == 0 ? getString(R.string.xv_all_ok) : getString(R.string.xv_some, n));
+                loadApps(mine, old);
             });
         }, "aura-xupers-review").start();
     }
 
-    private void showXupers(List<State> states) {
-        panel.list.removeAllViews();
-        panel.section(this, R.string.xv_sec_xupers);
-        int pending = 0;
+    private static List<State> states(Context app, String[] pkgs, String sums) {
+        List<State> out = new ArrayList<>();
+        for (String pkg : pkgs) {
+            State s = new State();
+            s.t = XuperApps.target(pkg);
+            if (s.t == null) continue;
+            s.have = XuperApps.installedVersion(app, s.t);
+            s.known = sums != null;
+            if (s.have != null && sums != null) {
+                String want = XuperApps.expectedHash(sums, s.t.file);
+                s.matches = want != null && want.equalsIgnoreCase(XuperApps.installedHash(app, pkg));
+            }
+            out.add(s);
+        }
+        return out;
+    }
+
+    /** Installed Xupers that are not the release's file (the tile's number counts them). */
+    private static int pending(List<State> states) {
+        int n = 0;
+        for (State s : states) if (s.have != null && s.known && !s.matches) n++;
+        return n;
+    }
+
+    /** One line per Xuper, with the recommended version; OK puts the release's file on. Returns the first. */
+    private SidePanel.Row rows(List<State> states) {
         SidePanel.Row first = null;
         for (State s : states) {
-            String sub;
+            String rec = s.t.recommended, sub;
             boolean force = false;
             if (s.have == null) {
-                sub = getString(R.string.xv_missing);
-                pending++;
+                sub = getString(R.string.xv_missing, rec);
             } else if (!s.known) {
-                sub = getString(R.string.xv_offline, s.have);
+                sub = getString(R.string.xv_offline, s.have, rec);
             } else if (s.matches) {
                 sub = getString(R.string.xv_ok, s.have);
-            } else if (s.t.recommended.equals(s.have)) {
-                sub = getString(R.string.xv_better);
+            } else if (rec.equals(s.have)) {
+                sub = getString(R.string.xv_better, rec);
                 force = true;
-                pending++;
             } else {
-                sub = getString(R.string.xv_other, s.have, s.t.recommended);
-                pending++;
+                sub = getString(R.string.xv_other, s.have, rec);
             }
             final boolean now = s.have == null || force;
             final boolean forceIt = force;
@@ -112,14 +130,11 @@ public final class XupersActivity extends Activity {
                             .putExtra(ReinstallActivity.EXTRA_FORCE, forceIt)));
             if (first == null) first = r;
         }
-        boolean offline = !states.isEmpty() && !states.get(0).known;
-        panel.setSubtitle(offline ? getString(R.string.xv_no_internet)
-                : pending == 0 ? getString(R.string.xv_all_ok) : getString(R.string.xv_some, pending));
-        if (first != null) first.view.requestFocus();
+        return first;
     }
 
     /** The "apps" release: new apps and updates for this box (the first look at a new file downloads it once). */
-    private void loadApps(final int mine) {
+    private void loadApps(final int mine, final List<State> old) {
         panel.section(this, R.string.xv_sec_apps);
         final SidePanel.Row wait = panel.row(this, null, getString(R.string.xv_apps_checking), null, null, v -> { });
         final Context app = getApplicationContext();
@@ -137,7 +152,6 @@ public final class XupersActivity extends Activity {
             main.post(() -> {
                 if (mine != run || isFinishing()) return;
                 panel.list.removeView(wait.view);
-                int at = panel.list.getChildCount();
                 if (got == null) {
                     panel.row(this, null, getString(R.string.xv_apps_error), null, null, v -> load());
                 } else if (got.isEmpty()) {
@@ -151,14 +165,9 @@ public final class XupersActivity extends Activity {
                         });
                     }
                 }
-                more();
+                panel.section(this, R.string.xv_sec_more);
+                rows(old);
             });
         }, "aura-xupers-apps").start();
-    }
-
-    private void more() {
-        panel.section(this, R.string.xv_sec_more);
-        panel.row(this, null, getString(R.string.xr_button), getString(R.string.xv_reinstall_sub), null,
-                v -> startActivity(new Intent(this, ReinstallActivity.class)));
     }
 }

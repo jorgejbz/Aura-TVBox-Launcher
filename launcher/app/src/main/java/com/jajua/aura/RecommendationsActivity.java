@@ -443,8 +443,7 @@ public final class RecommendationsActivity extends Activity {
         steps(s,
                 "Regresa a la pantalla principal de Aura.",
                 "Entra en «Revisión de Xupers».",
-                "Elige «Reinstalar Xuper’s», en «Más opciones».",
-                "Selecciona «Xuper Crystal Clear» y confirma.");
+                "En «Más versiones de Xuper», elige «Xuper Crystal Clear».");
         paragraph(s, "Aura descarga e instala la versión oficial por ti.");
         return s;
     }

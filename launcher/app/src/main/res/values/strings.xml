@@ -246,19 +246,18 @@
     <string name="xv_some">%1$d por revisar: OK sobre la app para arreglarla</string>
     <string name="xv_no_internet">Sin internet: no se pudo comparar con las versiones recomendadas</string>
     <string name="xv_sec_xupers">Tus Xupers</string>
-    <string name="xv_ok">Al día ✓  ·  versión %1$s</string>
-    <string name="xv_missing">No está instalada  ·  OK para instalarla</string>
-    <string name="xv_better">Hay una versión mejorada  ·  OK para instalarla</string>
-    <string name="xv_other">Tienes la %1$s, no la recomendada  ·  OK para volver a la %2$s</string>
-    <string name="xv_offline">Versión %1$s</string>
+    <string name="xv_ok">Al día ✓  ·  versión %1$s (la recomendada)</string>
+    <string name="xv_missing">No está instalada  ·  recomendada: %1$s  ·  OK para instalarla</string>
+    <string name="xv_better">Hay una versión mejorada de la %1$s (recomendada)  ·  OK para instalarla</string>
+    <string name="xv_other">Tienes la %1$s; la recomendada es la %2$s  ·  OK para cambiarla</string>
+    <string name="xv_offline">Tienes la %1$s  ·  recomendada: %2$s</string>
     <string name="xv_sec_apps">Apps nuevas</string>
     <string name="xv_apps_checking">Buscando apps nuevas…</string>
     <string name="xv_app_new">Nueva  ·  versión %1$s  ·  OK para instalarla</string>
     <string name="xv_app_update">Actualización a la versión %1$s  ·  OK para instalarla</string>
     <string name="xv_apps_none">No hay apps nuevas por ahora</string>
     <string name="xv_apps_error">No se pudo revisar: revisa tu internet  ·  OK para intentar otra vez</string>
-    <string name="xv_sec_more">Más opciones</string>
-    <string name="xv_reinstall_sub">Reinstala cualquier Xuper o una de las anteriores</string>
+    <string name="xv_sec_more">Más versiones de Xuper</string>
 
     <!-- Reinstalar Xuper's -->
     <string name="xr_button">Reinstalar Xuper’s</string>
