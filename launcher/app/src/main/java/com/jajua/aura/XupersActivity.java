@@ -49,11 +49,14 @@ public final class XupersActivity extends Activity {
         load();
     }
 
-    /** Back from an install: look again. */
+    private boolean started;
+
+    /** Back from an install (its window sits over this one, so this only pauses): look again. */
     @Override
-    protected void onRestart() {
-        super.onRestart();
-        load();
+    protected void onResume() {
+        super.onResume();
+        if (started) load();
+        started = true;
     }
 
     @Override

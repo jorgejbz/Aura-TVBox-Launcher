@@ -249,9 +249,32 @@ public final class ReinstallActivity extends Activity {
         fail(getString(reason), status + " " + m);
     }
 
-    /** Opens Android's own uninstall screen; the verified file waits in the cache meanwhile. */
-    @SuppressWarnings("deprecation")
+    /**
+     * The person already agreed in Aura's own dialog: Aura removes the app itself (through the box's adb, like the
+     * Xuper swaps do), so Android's white uninstall screen never shows. Only if that is not possible (a PC holding the
+     * adb connection, a firmware without it) Android's screen asks instead. The verified file waits in the cache.
+     */
     private void uninstallFirst() {
+        final String label = getString(target.label);
+        show(new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.xr_confirm_title, label))
+                .setMessage(getString(R.string.xr_removing, label)));
+        dialog.setCancelable(false);
+        final android.content.Context app = getApplicationContext();
+        final String pkg = target.pkg;
+        worker.execute(() -> {
+            String out = StaleSessions.runCommand(app, "pm uninstall " + pkg);
+            android.util.Log.i("AuraReinstall", "pm uninstall " + pkg + ": " + (out == null ? "(no adb)" : out.trim()));
+            ui(() -> {
+                if (installedCode() < 0) install(false); // Gone: a clean install of the recommended version.
+                else uninstallWithAndroid();
+            });
+        });
+    }
+
+    /** Android's own uninstall screen, when Aura could not remove the app by itself. */
+    @SuppressWarnings("deprecation")
+    private void uninstallWithAndroid() {
         Intent i = new Intent(Intent.ACTION_UNINSTALL_PACKAGE, Uri.fromParts("package", target.pkg, null))
                 .putExtra(Intent.EXTRA_RETURN_RESULT, true);
         try {

@@ -301,6 +301,9 @@ Si no eliges nada, regresa sola a como estaba en %2$d segundos.</string>
     <string name="xr_confirm">Versión instalada de %1$s: %2$s\nVersión que se descargará: %3$s (recomendada para su uso)\n\nAura descargará %1$s desde la carpeta oficial de Aura TVBox en GitHub, comprobará el archivo y la instalará sobre la que tienes. Tus datos y tu sesión en %1$s se conservan.</string>
     <string name="xr_confirm_new">%1$s no está instalada.\nVersión que se descargará: %3$s (recomendada para su uso)\n\nAura descargará %1$s desde la carpeta oficial de Aura TVBox en GitHub, comprobará el archivo y la instalará.</string>
     <string name="xr_downloading">Descargando %1$s…</string>
+    <string name="xr_removing">Quitando la %1$s que tenías…
+
+No apagues la TV Box.</string>
     <string name="xr_installing">Instalando %1$s %2$s…\n\nNo apagues la TV Box.</string>
     <string name="xr_done">Listo: %1$s %2$s quedó instalada y comprobada.</string>
     <string name="xr_cancelled">Reinstalación cancelada.</string>
