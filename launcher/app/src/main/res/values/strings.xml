@@ -243,12 +243,14 @@
     <string name="xv_title">Revisión de Xupers</string>
     <string name="xv_checking">Revisando tus Xupers…</string>
     <string name="xv_all_ok">Todo al día ✓</string>
-    <string name="xv_some">%1$d por revisar: OK sobre la app para arreglarla</string>
+    <string name="xv_some">Hay novedades (%1$d): OK sobre la app marcada para instalarla</string>
+    <string name="xv_tag_update">ACTUALIZACIÓN</string>
+    <string name="xv_tag_check">REVISAR</string>
     <string name="xv_no_internet">Sin internet: no se pudo comparar con las versiones recomendadas</string>
     <string name="xv_sec_xupers">Tus Xupers</string>
     <string name="xv_ok">Al día ✓  ·  versión %1$s (la recomendada)</string>
     <string name="xv_missing">No está instalada  ·  recomendada: %1$s  ·  OK para instalarla</string>
-    <string name="xv_better">Versión mejorada de la %1$s  ·  OK para instalarla</string>
+    <string name="xv_better">Nueva versión mejorada de la %1$s  ·  OK para instalarla</string>
     <string name="xv_other">Tienes la %1$s; la recomendada es la %2$s  ·  OK para cambiarla</string>
     <string name="xv_offline">Tienes la %1$s  ·  recomendada: %2$s</string>
     <string name="xv_sec_apps">Apps nuevas</string>

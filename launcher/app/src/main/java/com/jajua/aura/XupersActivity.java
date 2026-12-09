@@ -6,6 +6,11 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +27,8 @@ public final class XupersActivity extends Activity {
     private static final String[] PKGS = XuperSwap.BUILDS;
     /** The earlier Xupers, offered below the new apps. */
     private static final String[] OLD = {XuperApps.CRYSTAL_PKG, XuperApps.MAGIS_PKG};
+    /** The amber of the home tile's update number: a line with something to update wears it. */
+    private static final int AMBER = 0xFFFFB74D;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private SidePanel panel;
@@ -109,6 +116,7 @@ public final class XupersActivity extends Activity {
         for (State s : states) {
             String rec = s.t.recommended, sub;
             boolean force = false;
+            int tag = 0;
             if (s.have == null) {
                 sub = getString(R.string.xv_missing, rec);
             } else if (!s.known) {
@@ -118,8 +126,10 @@ public final class XupersActivity extends Activity {
             } else if (rec.equals(s.have)) {
                 sub = getString(R.string.xv_better, rec);
                 force = true;
+                tag = R.string.xv_tag_update;
             } else {
                 sub = getString(R.string.xv_other, s.have, rec);
+                tag = R.string.xv_tag_check;
             }
             final boolean now = s.have == null || force;
             final boolean forceIt = force;
@@ -129,9 +139,32 @@ public final class XupersActivity extends Activity {
                             .putExtra(ReinstallActivity.EXTRA_NOW, now)
                             .putExtra(ReinstallActivity.EXTRA_FORCE, forceIt)));
             wrap(r);
+            if (tag != 0) highlight(r, tag);
             if (first == null) first = r;
         }
         return first;
+    }
+
+    /** A line with an update: amber state, a soft amber background and a tag at the right («ACTUALIZACIÓN»). */
+    private void highlight(SidePanel.Row r, int tag) {
+        r.sub.setTextColor(AMBER);
+        r.sub.setAlpha(1f);
+        StateListDrawable bg = new StateListDrawable();
+        bg.addState(new int[] {android.R.attr.state_focused}, new ColorDrawable(SidePanel.FOCUS));
+        bg.addState(new int[0], new ColorDrawable(0x1FFFB74D));
+        r.view.setBackground(bg);
+        TextView t = Ui.text(this, 7.5f, Ui.medium, 1f);
+        t.setText(tag);
+        t.setTextColor(0xFF1E1E1E);
+        GradientDrawable pill = new GradientDrawable();
+        pill.setColor(AMBER);
+        pill.setCornerRadius(Ui.uf(10));
+        t.setBackground(pill);
+        t.setPadding(Ui.u(9), Ui.u(4), Ui.u(9), Ui.u(4));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = Ui.u(10);
+        ((LinearLayout) r.view).addView(t, lp);
     }
 
     /** Up to two lines under a name, so a long state ("Hay una versión mejorada…") is never cut. */
@@ -165,11 +198,13 @@ public final class XupersActivity extends Activity {
                     panel.row(this, null, getString(R.string.xv_apps_none), null, null, v -> load());
                 } else {
                     for (AppsCatalog.Offer o : got) {
-                        wrap(panel.row(this, null, o.label, getString(o.update ? R.string.xv_app_update
-                                : R.string.xv_app_new, o.versionName), null, v -> {
+                        SidePanel.Row r = panel.row(this, null, o.label, getString(o.update
+                                ? R.string.xv_app_update : R.string.xv_app_new, o.versionName), null, v -> {
                             AppsCatalog.last = got;
                             startActivity(new Intent(this, AppsActivity.class));
-                        }));
+                        });
+                        wrap(r);
+                        if (o.update) highlight(r, R.string.xv_tag_update);
                     }
                 }
                 panel.section(this, R.string.xv_sec_more);
