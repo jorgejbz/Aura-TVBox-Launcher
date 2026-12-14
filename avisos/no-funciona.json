@@ -1,4 +1,13 @@
 {
+  "novedad": {
+    "id": "2026-12-13-final-chivas-cruz-azul",
+    "titulo": "⚽ Final Chivas vs Cruz Azul",
+    "texto": "¡Mira la final de Chivas vs Cruz Azul! Abre tu Xuper, entra a la sección TV, ve a Deportes y elige el canal 57.",
+    "flotante": true,
+    "horario": "20:00-21:30",
+    "desde": "2026-12-13 20:00",
+    "hasta": "2026-12-13 21:30"
+  },
   "aviso_nocturno": {
     "activo": true,
     "horario": "19:00-12:00",
