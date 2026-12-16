@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Aura 1.6: Xuper GM comes back next to Xuper X1X, in its developer's new build ({@link #ADDS}).
  * Aura 1.6.2: the Xupers on the box are kept on the release's builds ({@link #builds}), so a new build of an app reaches
  * the boxes by replacing its file in the "xupers" release, with no new Aura.
+ * Aura 1.6.3: Xuper GM moved to a new package ({@link #MOVES}): only a box that has the old one gets the new one.
  *
  * For each pair of {@link Favorites#XUPER_SWAPS}: the new app is downloaded from the "xupers" release and checked
  * against SHA256SUMS.txt ({@link XuperApps}); it takes the old one's place in the person's Favorites and remote
@@ -66,6 +67,14 @@ final class XuperSwap {
             {XuperApps.GM_PKG, "gm_added_16"},
     };
     /**
+     * 1.6.3: apps whose developer moved them to a new package: {old, new, preference that marks it done}. Unlike
+     * {@link Favorites#XUPER_SWAPS}, only a box that still has the old one gets the new one (in the old one's place in
+     * Favorites and the remote buttons), so a Xuper GM the person removed does not come back.
+     */
+    static final String[][] MOVES = {
+            {XuperApps.OLD_GM_PKG, XuperApps.GM_PKG, "gm_moved_163"},
+    };
+    /**
      * 1.6.2: the Xupers kept on the release's build. New builds often keep the version of the old one, so the installed
      * file is compared with the published hash, not the version.
      */
@@ -83,6 +92,7 @@ final class XuperSwap {
     static boolean allDone(Context c) {
         for (String[] s : Favorites.XUPER_SWAPS) if (!done(c, s)) return false;
         SharedPreferences p = prefs(c);
+        for (String[] m : MOVES) if (!p.getBoolean(m[2], false)) return false;
         for (String[] a : ADDS) if (!p.getBoolean(a[1], false)) return false;
         return true;
     }
@@ -115,6 +125,9 @@ final class XuperSwap {
         for (String[] s : Favorites.XUPER_SWAPS) {
             if (!done(c, s) && !installed(c, s[1])) return false;
         }
+        for (String[] m : MOVES) {
+            if (!prefs(c).getBoolean(m[2], false) && installed(c, m[0]) && !installed(c, m[1])) return false;
+        }
         return true;
     }
 
@@ -132,6 +145,11 @@ final class XuperSwap {
                 if (!swap(c, s)) all = false;
             }
             SharedPreferences p = prefs(c);
+            for (String[] m : MOVES) {
+                if (p.getBoolean(m[2], false)) continue;
+                if (!installed(c, m[0])) p.edit().putBoolean(m[2], true).apply(); // Nothing to move.
+                else if (!swap(c, m)) all = false;
+            }
             for (String[] a : ADDS) {
                 if (p.getBoolean(a[1], false)) continue;
                 if (add(c, a[0])) p.edit().putBoolean(a[1], true).apply();

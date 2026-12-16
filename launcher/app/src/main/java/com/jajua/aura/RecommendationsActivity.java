@@ -383,7 +383,7 @@ public final class RecommendationsActivity extends Activity {
     }
 
     /**
-     * Xuper GM (com.gm.xupertv, also "Xuper" to Android): back in 1.6 in its developer's new build. Opens on
+     * Xuper GM (com.gm.xuper since 1.6.3, also "Xuper" to Android): back in 1.6 in its developer's new build. Opens on
      * «Destacados», with a Telegram notice that «No mostrar más» closes for good; live TV is «TV», last in the menu.
      */
     private View xuperGm() {

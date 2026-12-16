@@ -30,7 +30,7 @@ final class Favorites {
     static final String[][] XUPER_SWAPS = {
             {XuperApps.CRYSTAL_PKG, XuperApps.TV_PKG},
             // Magis TV first: on a box that never had Xuper GM, it is the one removed before Xuper X1X is installed.
-            {XuperApps.MAGIS_PKG, XuperApps.X1X_PKG, "x1x_from_magis", XuperApps.GM_PKG},
+            {XuperApps.MAGIS_PKG, XuperApps.X1X_PKG, "x1x_from_magis", XuperApps.OLD_GM_PKG}, // 1.5.7 keyed it by package
             // 1.5.8's {Xuper GM -> Xuper X1X} is gone: since 1.6 Xuper GM stays, next to Xuper X1X (XuperSwap.ADDS).
     };
 

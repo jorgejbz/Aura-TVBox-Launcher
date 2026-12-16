@@ -34,7 +34,8 @@ import java.util.zip.ZipFile;
  *
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperTV.apk
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperX1X.apk
- *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperGM.apk
+ *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperGM2.apk   (1.6.3: com.gm.xuper; XuperGM.apk
+ *       stays for the Auras before, whose Xuper GM is com.gm.xupertv)
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/Xuper.apk
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperCrystalClear.apk
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/SHA256SUMS.txt
@@ -89,9 +90,13 @@ final class XuperApps {
     /**
      * Xuper GM: in Favorites in 1.5.7, removed by 1.5.8 (the box overheated with it), back in 1.6 with its developer's
      * new build, which plays as cool as Xuper X1X (an hour of live TV on an RK3228A without a fan: 86 °C on average).
-     * That build still says 5.2.0 (code 50200) like the old one, so {@link XuperAdd} tells them apart by the file.
+     * That build still says 5.2.0 (code 50200) like the old one, so the release's file (its hash) tells them apart.
+     * 1.6.3: its developer moved it to a new package, com.gm.xuper (another signer, also 5.2.0): the one before,
+     * {@link #OLD_GM_PKG}, now only shows «Versión no compatible detectada» and is swapped for it ({@link XuperSwap}).
      */
-    static final String GM_PKG = "com.gm.xupertv";
+    static final String GM_PKG = "com.gm.xuper";
+    /** Xuper GM up to 1.6.2 (builds v2.2 and v2.3): its server turned it off on 2026-12-15. */
+    static final String OLD_GM_PKG = "com.gm.xupertv";
     static final String GM_VERSION = "5.2.0";
     /** The ones they replaced (still offered by "Reinstalar Xuper's"). */
     static final String MAGIS_PKG = "com.android.mgstv";
@@ -101,7 +106,7 @@ final class XuperApps {
     static final Target[] TARGETS = {
             new Target("XuperTV.apk", TV_PKG, R.string.xuper_tv, null, TV_VERSION),
             new Target("XuperX1X.apk", X1X_PKG, R.string.xuper_x1x, null, X1X_VERSION),
-            new Target("XuperGM.apk", GM_PKG, R.string.xuper_gm, null, GM_VERSION),
+            new Target("XuperGM2.apk", GM_PKG, R.string.xuper_gm, null, GM_VERSION),
             new Target("XuperCrystalClear.apk", CRYSTAL_PKG, R.string.xuper_crystal,
                     CRYSTAL_REAL_VERSION, CRYSTAL_REAL_VERSION),
             new Target("Xuper.apk", MAGIS_PKG, R.string.xuper_magis, null, XUPER_VERSION),
@@ -114,7 +119,7 @@ final class XuperApps {
     static String displayName(Context c, String pkg) {
         if (TV_PKG.equals(pkg)) return c.getString(R.string.xuper_tv);
         if (X1X_PKG.equals(pkg)) return c.getString(R.string.xuper_x1x);
-        if (GM_PKG.equals(pkg)) return c.getString(R.string.xuper_gm);
+        if (GM_PKG.equals(pkg) || OLD_GM_PKG.equals(pkg)) return c.getString(R.string.xuper_gm);
         return null;
     }
 
