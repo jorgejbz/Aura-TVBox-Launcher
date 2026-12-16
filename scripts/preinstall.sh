@@ -11,6 +11,18 @@ mylog() {
     log -p i -t "preinstall" "$@"
 }
 
+# Thermal brake (Rockchip RK322x). The firmware's device tree only slows the CPU down at 115 °C (target-temp), and the
+# chip resets itself at 120 °C (tsadc-ht-temp), so in practice it never brakes: a box with poor heatsink contact goes
+# from 80 to 118 °C in seconds when an app opens and resets (a test box, 2026-12-15). At 95 °C the kernel's own limiter
+# holds a full 4-core load at 87-90 °C (696-912 MHz) and normal use never reaches it (live TV in the Xupers: 76-87 °C,
+# hardware decoder), so nothing changes until the chip is really hot. Runtime only: a reboot without this script
+# brings back 115.
+BRAKE=/sys/dvfs/cpu_temp_target
+if [ -w $BRAKE ]; then
+    echo 95 > $BRAKE
+    mylog "cpu thermal target: $(cat $BRAKE)"
+fi
+
 # Runs on every boot, after PackageManager has verified the untouched APKs in /system.
 # /system/etc/aura/bind/priv-app@Foo@Foo.apk is mounted over /system/priv-app/Foo/Foo.apk: firmware
 # screens that show fake data are patched without their vendor signature (see patch_settings.py).
