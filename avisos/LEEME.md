@@ -47,6 +47,10 @@ Agrega a la novedad:
 - `horario`: horas del día en que existe el mensaje (en «¿No funciona?» y flotante). Fuera de ese
   horario desaparece y vuelve al día siguiente. Conviene terminar a las 19:00, cuando empieza el
   aviso nocturno.
+- `solo_con` (opcional, desde 1.6.4): lista de paquetes; el mensaje solo sale en las cajas que tienen instalada al
+  menos una de esas apps, por ejemplo `["com.xuper.crystalclear", "com.android.mgstv"]`. Las versiones anteriores lo
+  ignoran (se lo muestran a todas). Paquetes: Xuper TV `com.fczx.xuper`, Xuper X1X `com.xutv.x1x`, Xuper GM
+  `com.gm.xuper`, Telelatino GM `com.gm.telelatino`, Stremio `com.stremio.one`.
 - `desde` / `hasta` (opcionales, `AAAA-MM-DD HH:MM`): fechas entre las que puede flotar.
 - Las versiones de Aura anteriores a la 1.4.8 ignoran estos campos: muestran la tarjeta en
   «¿No funciona?» a cualquier hora, sin ventana flotante.
@@ -96,12 +100,15 @@ Puedes agregar cualquiera de estas claves junto a `novedad`:
 | Clave | Qué cambia |
 |---|---|
 | `xuper_pasos` | Lista de pasos de Xuper Crystal Clear / Magis TV, por ejemplo `["Paso 1", "Paso 2"]` |
-| `xuper_importante` | El recuadro «Importante: no actualices ni desinstales» |
+| `xuper_importante` | El recuadro «Actualiza solo si Aura te lo pide» |
 | `xuper2_pasos` | Desde 1.5.7: los pasos de Xuper TV / Xuper GM |
-| `xuper2_importante` | Desde 1.5.7: su recuadro «Importante: no actualices ni desinstales» |
-| `amigonly_texto` | El texto de XuperAmigOnlyTV |
-| `amigonly_madrugada` | El recuadro «En la madrugada» |
+| `xuper2_importante` | Desde 1.5.7: su recuadro «Actualiza solo si Aura te lo pide» |
+| `telelatino_texto` | Desde 1.6.4: el texto de Telelatino GM |
+| `telelatino_importante` | Desde 1.6.4: su recuadro «Actualiza solo si Aura te lo pide» |
 | `porque` | Los párrafos de «¿Por qué pasa?», como lista |
+
+Si no pones estas claves, desde 1.6.4 los textos que trae Aura nombran solo las apps instaladas en cada caja. Si las
+pones, salen tal cual: escribe «otra de tus apps» en lugar de nombrar una que quizá no tengan.
 
 ## Plantillas listas (avisos/plantillas)
 
@@ -110,7 +117,7 @@ la fecha de hoy (un `id` nuevo hace que el aviso vuelva a salir aunque alguien m
 
 | Plantilla | Aviso de servicio | Aviso nocturno |
 |---|---|---|
-| `1-sin-servicio.json` | «Aviso de servicio»: Xuper Crystal Clear y Magis TV / Xuper siguen sin funcionar, usar Xuper AmigOnly o Stremio. Flotante, todo el día | Apagado |
+| `1-sin-servicio.json` | «Aviso de servicio»: Xuper Crystal Clear y Magis TV / Xuper siguen sin funcionar, usar otra de las apps instaladas. Flotante, todo el día | Apagado |
 | `2-restablecido-con-nocturno.json` | «Servicio restablecido». Flotante de 12:00 a 19:00 | Encendido (el que trae Aura) |
 | `3-restablecido-sin-nocturno.json` | «Servicio restablecido». Flotante, todo el día | Apagado |
 

@@ -30,8 +30,8 @@
     <string name="keys_entry">%1$s  →  %2$s</string>
     <string name="tile_info">Sistema</string>
     <string name="tile_info_desc">Datos reales del equipo</string>
-    <string name="tile_update">Revisión de Xupers</string>
-    <string name="tile_update_desc">Revisa que tus Xupers estén al día y descubre apps nuevas</string>
+    <string name="tile_update">Revisión de apps</string>
+    <string name="tile_update_desc">Revisa que tus apps estén al día y descubre apps nuevas</string>
     <string name="tile_new_apps">Apps nuevas</string>
     <string name="info_title">Información del sistema</string>
     <string name="info_close">Cerrar</string>
@@ -102,7 +102,7 @@ No apagues la TV Box.</string>
     <string name="storage_free">%1$s libres</string>
     <!-- Guía de uso (RecommendationsActivity) -->
     <string name="recs_button">Guía de uso</string>
-    <string name="recs_button_desc">Cómo usar Xuper TV, Xuper X1X, Xuper GM, XuperAmigOnlyTV y Stremio</string>
+    <string name="recs_button_desc">Cómo usar tus apps</string>
     <string name="recs_kicker">AURA TVBOX</string>
     <string name="recs_title">Guía de uso</string>
     <string name="recs_subtitle">Lee esto antes de usar tus apps  ·  ¿Aún tienes dudas? Consulta «Tutoriales»  ·  ▲ ▼ para desplazarte</string>
@@ -111,7 +111,7 @@ No apagues la TV Box.</string>
     <string name="care_title">Recomendaciones</string>
     <string name="care_subtitle">Cuida tu TV Box  ·  ▲ ▼ para desplazarte</string>
     <string name="sched_button">¿No funciona?</string>
-    <string name="sched_button_desc">Si Xuper TV, Xuper X1X o Xuper GM no cargan, entra aquí</string>
+    <string name="sched_button_desc">Si una app no carga, entra aquí</string>
     <string name="sched_title">¿No funciona una app?</string>
     <string name="sched_news">Novedad</string>
     <string name="news_ok">Entendido</string>
@@ -139,8 +139,6 @@ No apagues la TV Box.</string>
     <string name="free_space_done">Listo: se liberaron %1$s. Tus apps, sesiones y ajustes no se tocaron.</string>
     <string name="free_space_none">No había espacio que liberar: las apps ya estaban limpias.</string>
     <string name="night_title">Aviso de horario nocturno</string>
-    <string name="night_text">Por la noche, Xuper TV, Xuper X1X y Xuper GM pueden dejar de funcionar por fallas de su servicio; si pasa, normalmente vuelven solas más tarde.\n\nSi prefieres no esperar, puedes usar XuperAmigOnlyTV (o Stremio) para seguir disfrutando de tus programas y series favoritas sin interrupciones.\n\nImportante: si dejan de cargar, no las actualices ni las desinstales.</string>
-    <string name="night_text_old">Desde las 10:00 p.m. Xuper Crystal Clear y Magis TV / Xuper pueden dejar de funcionar por fallas de su servicio; si pasa, normalmente vuelven solas por la mañana, aproximadamente a las 11:30 a.m. (la hora exacta depende de su servicio).\n\nSi prefieres no esperar, puedes usar XuperAmigOnlyTV (o Stremio) desde ahora para seguir disfrutando de tus programas y series favoritas sin interrupciones.\n\nImportante: si dejan de cargar, no las actualices ni las desinstales.</string>
     <string name="night_more">Ver recomendaciones</string>
     <string name="night_ask">¿Tienes dudas?</string>
     <string name="ask_text">Escanea el código con la cámara de tu celular: se abrirá Telegram con un mensaje listo para enviarme (@jorge_jbz). Te ayudo con cualquier duda o problema de tu TV Box.</string>
@@ -246,15 +244,15 @@ No apagues la TV Box.</string>
     <string name="recs_installed">Tienes: %1$s</string>
     <string name="recs_not_installed">No instalada</string>
 
-    <!-- Revisión de Xupers (1.6.2) -->
-    <string name="xv_title">Revisión de Xupers</string>
-    <string name="xv_checking">Revisando tus Xupers…</string>
+    <!-- Revisión de apps (1.6.2) -->
+    <string name="xv_title">Revisión de apps</string>
+    <string name="xv_checking">Revisando tus apps…</string>
     <string name="xv_all_ok">Todo al día ✓</string>
     <string name="xv_some">Hay novedades (%1$d): OK sobre la app marcada para instalarla</string>
     <string name="xv_tag_update">ACTUALIZACIÓN</string>
     <string name="xv_tag_check">REVISAR</string>
     <string name="xv_no_internet">Sin internet: no se pudo comparar con las versiones recomendadas</string>
-    <string name="xv_sec_xupers">Tus Xupers</string>
+    <string name="xv_sec_xupers">Tus apps</string>
     <string name="xv_ok">Al día ✓  ·  versión %1$s (la recomendada)</string>
     <string name="xv_missing">No está instalada  ·  recomendada: %1$s  ·  OK para instalarla</string>
     <string name="xv_better">Nueva versión mejorada de la %1$s  ·  OK para instalarla</string>
@@ -272,10 +270,11 @@ No apagues la TV Box.</string>
     <string name="xv_sec_more">Más versiones de Xuper</string>
 
     <!-- Reinstalar Xuper's -->
-    <string name="xr_button">Reinstalar Xuper’s</string>
+    <string name="xr_button">Reinstalar apps</string>
     <string name="xuper_tv">Xuper TV</string>
     <string name="xuper_gm">Xuper GM</string>
     <string name="xuper_x1x">Xuper X1X</string>
+    <string name="telelatino_gm">Telelatino GM</string>
     <!-- Ajustes › Resolución de pantalla (ResolutionActivity) -->
     <string name="res_title">Resolución de pantalla</string>
     <string name="res_reading">Leyendo lo que acepta tu TV…</string>
@@ -297,7 +296,7 @@ Si no eliges nada, regresa sola a como estaba en %2$d segundos.</string>
     <string name="res_back">Volver</string>
     <string name="xuper_crystal">Xuper Crystal Clear</string>
     <string name="xuper_magis">Xuper (Magis TV)</string>
-    <string name="xr_title">Reinstalar Xuper’s</string>
+    <string name="xr_title">Reinstalar apps</string>
     <string name="xr_item">%1$s\nInstalada: %2$s   →   Se instalará: %3$s (recomendada para su uso)</string>
     <string name="xr_item_same">%1$s\nInstalada: %2$s ✓ Ya tienes la recomendada para su uso (no es necesario reinstalar)</string>
     <string name="xr_confirm_same">Ya tienes %1$s %2$s, la versión recomendada para su uso. No es necesario reinstalarla.\n\nSi %1$s no funciona bien, puedes reinstalarla de todos modos: Aura descargará de nuevo %1$s desde GitHub y conservará tus datos y tu sesión.</string>

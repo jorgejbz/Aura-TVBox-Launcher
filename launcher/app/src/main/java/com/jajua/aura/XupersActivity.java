@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * «Revisión de Xupers» (the home screen's tile, 1.6.2): each recommended Xuper on one line with its state against the
+ * «Revisión de apps» (the home screen's tile, 1.6.2): each recommended Xuper on one line with its state against the
  * "xupers" release (up to date, a better build, missing, another version), OK puts the right one on through
  * {@link ReinstallActivity}; below, the new apps and updates of the "apps" release ({@link AppsCatalog}), OK opens
  * {@link AppsActivity} to install them; then «Más versiones de Xuper» (Crystal Clear, Magis TV), each with its

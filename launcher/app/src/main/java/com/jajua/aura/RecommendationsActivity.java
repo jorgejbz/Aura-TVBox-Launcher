@@ -33,8 +33,8 @@ public final class RecommendationsActivity extends Activity {
     private static final String PREFS = "recommendations";
     private static final String HIDE = "hide_on_start";
     private static final String SHOWN_BOOT = "shown_boot";
-    /** The guide was opened for the Xuper swap of 1.5.8 (once). */
-    private static final String SWAP_GUIDE = "swap_guide_16";
+    /** The guide was opened for the latest swap, Telelatino GM's (once). */
+    private static final String SWAP_GUIDE = "swap_guide_164";
     /** Android before 7.0 has no boot counter: once per Aura process there. */
     private static boolean shownThisProcess;
 
@@ -61,11 +61,14 @@ public final class RecommendationsActivity extends Activity {
     /** The "Instalada" chips, by package, repainted when a swap finishes. */
     private final java.util.Map<String, TextView> installedChips = new java.util.HashMap<>();
     private boolean swapSeen;
+    /** {@link #appsNow} when the page was built. */
+    private String shownApps = "";
     private final android.os.Handler ticker = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable swapTick = new Runnable() {
         @Override
         public void run() {
             paintSwap();
+            refreshApps();
             ticker.postDelayed(this, 1500);
         }
     };
@@ -92,8 +95,8 @@ public final class RecommendationsActivity extends Activity {
 
     static boolean dueAtStart(Context c) {
         SharedPreferences p = prefs(c);
-        // Right after an update that changes the Xupers (1.6: Xuper GM back in its new build): once, even if hidden, so the
-        // person reads the new guide while the swap runs behind it (see onStart).
+        // Right after an update that changes the Xupers (1.6.4: Telelatino GM for XuperAmigOnlyTV): once, even if
+        // hidden, so the person reads the new guide while the swap runs behind it (see onStart).
         if (!XuperSwap.allDone(c) && !p.getBoolean(SWAP_GUIDE, false)) {
             p.edit().putBoolean(SWAP_GUIDE, true).apply();
             return true;
@@ -199,15 +202,32 @@ public final class RecommendationsActivity extends Activity {
         if (hint == null) return;
         if (XuperSwap.running()) {
             swapSeen = true;
-            hint.setText("Actualizando tus apps: Xuper GM se está instalando… Puedes seguir leyendo.");
+            hint.setText("Actualizando tus apps: Telelatino GM se está instalando… Puedes seguir leyendo.");
             hint.setTextColor(AMBER);
         } else if (swapSeen) {
             swapSeen = false;
             boolean ok = XuperSwap.allDone(this);
-            hint.setText(ok ? "Listo: tus cuatro Xuper ya están instalados y en tus Favoritas  ✓" : hintText);
+            hint.setText(ok ? "Listo: Telelatino GM ya está instalada y tus apps están al día  ✓" : hintText);
             hint.setTextColor(ok ? GREEN : Ui.TEXT);
             for (java.util.Map.Entry<String, TextView> e : installedChips.entrySet()) refreshChip(e.getKey(), e.getValue());
         }
+    }
+
+    /** The apps of the guide that are on the box: the page is about these only (1.6.4). */
+    private String appsNow() {
+        return XuperApps.names(this, XuperApps.TV_PKG, XuperApps.X1X_PKG, XuperApps.GM_PKG, XuperApps.TELELATINO_PKG,
+                XuperApps.STREMIO_PKG, XuperApps.CRYSTAL_PKG, XuperApps.MAGIS_PKG).toString();
+    }
+
+    /** An app came or went while the page is open (the swap after an update): its cards too, at the same height. */
+    private void refreshApps() {
+        if (care || appsNow().equals(shownApps)) return;
+        if (speedResult != null && speedResult.getVisibility() == View.VISIBLE) return; // Keeps the internet test.
+        final int y = scroll.getScrollY();
+        final boolean onTick = tick != null && tick.hasFocus();
+        setContentView(build());
+        if (onTick) tick.post(() -> tick.requestFocus());
+        scroll.post(() -> scroll.scrollTo(0, y));
     }
 
     /** Back closes without saving the tick, like leaving the box unticked. */
@@ -230,6 +250,7 @@ public final class RecommendationsActivity extends Activity {
 
     private View build() {
         installedChips.clear();
+        shownApps = appsNow();
         FrameLayout root = new FrameLayout(this);
         AuraView aura = new AuraView(this);
         root.addView(aura, new FrameLayout.LayoutParams(-1, -1));
@@ -283,12 +304,14 @@ public final class RecommendationsActivity extends Activity {
         cols.addView(right, rp);
 
         if (schedule) {
-            left.addView(scheduleXuper());
-            if (XuperApps.oldInstalled(this)) left.addView(scheduleXuperOld(), margins(0, 16, 0, 0));
+            boolean xupers = !XuperApps.names(this, XuperApps.XUPERS).isEmpty(), old = XuperApps.oldInstalled(this);
+            if (xupers) left.addView(scheduleXuper());
+            if (old) left.addView(scheduleXuperOld(), margins(0, xupers ? 16 : 0, 0, 0));
             speedCard = speedCard();
-            left.addView(speedCard, margins(0, 16, 0, 0));
-            right.addView(scheduleAmigOnly());
-            right.addView(scheduleWhy(), margins(0, 16, 0, 0));
+            left.addView(speedCard, margins(0, xupers || old ? 16 : 0, 0, 0));
+            boolean tele = has(XuperApps.TELELATINO_PKG);
+            if (tele) right.addView(scheduleTelelatino(xupers ? "2" : "1"));
+            right.addView(scheduleWhy(), margins(0, tele ? 16 : 0, 0, 0));
             right.addView(supportCard("✉"), margins(0, 16, 0, 0));
         } else if (care) {
             left.addView(careInternet());
@@ -298,21 +321,28 @@ public final class RecommendationsActivity extends Activity {
             right.addView(careCleaning(), margins(0, 16, 0, 0));
             right.addView(careApps(), margins(0, 16, 0, 0));
         } else {
-            // A grid read like a page: A B, then C D, then E F. Each row starts level and its two cards are equally
+            // A grid read like a page: A B, then C D, and so on. Each row starts level and its two cards are equally
             // tall, so the letters always go in order whatever the length of each card.
             cols.setVisibility(View.GONE);
             LinearLayout grid = vertical();
             grid.setPadding(0, Ui.u(4), 0, Ui.u(12));
             content.addView(grid, new LinearLayout.LayoutParams(-1, -2));
-            grid.addView(chooseXuper());
-            pair(grid, xuperTv(), xuperX1x(), 16);
-            pair(grid, xuperGm(), amigonly("D"), 16);
-            pair(grid, stremio("E"), moreApps("F"), 16);
-            pair(grid, supportCard("G"), null, 16);
-            // The earlier Xupers, only while one was put back with «Reinstalar Xuper’s».
-            View magis = XuperApps.isInstalled(this, XuperApps.MAGIS_PKG) ? magisOld() : null;
-            View crystal = XuperApps.isInstalled(this, XuperApps.CRYSTAL_PKG) ? crystalOld() : null;
-            if (magis != null || crystal != null) pair(grid, magis != null ? magis : crystal, magis != null ? crystal : null, 16);
+            // Only the apps on the box, lettered in order; the earlier Xupers only while one was put back.
+            View choose = chooseXuper();
+            if (choose != null) grid.addView(choose);
+            java.util.List<View> cards = new java.util.ArrayList<>();
+            if (has(XuperApps.TV_PKG)) cards.add(xuperTv(letter(cards)));
+            if (has(XuperApps.X1X_PKG)) cards.add(xuperX1x(letter(cards)));
+            if (has(XuperApps.GM_PKG)) cards.add(xuperGm(letter(cards)));
+            if (has(XuperApps.TELELATINO_PKG)) cards.add(telelatino(letter(cards)));
+            if (has(XuperApps.STREMIO_PKG)) cards.add(stremio(letter(cards)));
+            if (has(XuperApps.MAGIS_PKG)) cards.add(magisOld(letter(cards)));
+            if (has(XuperApps.CRYSTAL_PKG)) cards.add(crystalOld(letter(cards)));
+            cards.add(moreApps(letter(cards)));
+            cards.add(supportCard(letter(cards)));
+            for (int i = 0; i < cards.size(); i += 2) {
+                pair(grid, cards.get(i), i + 1 < cards.size() ? cards.get(i + 1) : null, i == 0 && choose == null ? 0 : 16);
+            }
             grid.addView(moreHelp(), margins(0, 16, 0, 0));
         }
 
@@ -322,9 +352,18 @@ public final class RecommendationsActivity extends Activity {
 
     // ------------------------------------------------------------ content
 
+    private boolean has(String pkg) {
+        return XuperApps.isInstalled(this, pkg);
+    }
+
+    /** The letter of the next card: A, B, C… */
+    private static String letter(java.util.List<View> cards) {
+        return String.valueOf((char) ('A' + cards.size()));
+    }
+
     /** XuperFCZ ("XUPER TV" logo): opens on live TV, with the focuzapps Telegram notice on top. */
-    private View xuperTv() {
-        LinearLayout s = section("A", 0xFFFF7A45, "Xuper TV", XuperApps.TV_PKG, XuperApps.TV_VERSION,
+    private View xuperTv(String letter) {
+        LinearLayout s = section(letter, 0xFFFF7A45, "Xuper TV", XuperApps.TV_PKG, XuperApps.TV_VERSION,
                 "Sin cuenta ni contraseña  ·  En Favoritas");
         paragraph(s, "No necesitas registrarte ni iniciar sesión: ábrela y empieza a ver. Abre directo en TV en vivo.");
         subheading(s, "El aviso al abrirla");
@@ -342,8 +381,8 @@ public final class RecommendationsActivity extends Activity {
      * Xuper X1X (com.xutv.x1x, also "Xuper" to Android): since 1.5.8 (in Magis TV's place). Opens on live TV, with no
      * Telegram notice; only its first start shows a message and a few tips, each closed with OK.
      */
-    private View xuperX1x() {
-        LinearLayout s = section("B", 0xFF4FD1C5, "Xuper X1X", XuperApps.X1X_PKG, XuperApps.X1X_VERSION,
+    private View xuperX1x(String letter) {
+        LinearLayout s = section(letter, 0xFF4FD1C5, "Xuper X1X", XuperApps.X1X_PKG, XuperApps.X1X_VERSION,
                 "Sin cuenta ni contraseña  ·  En Favoritas");
         paragraph(s, "No necesitas registrarte ni iniciar sesión: ábrela y empieza a ver. Abre directo en TV en vivo, con el menú a la izquierda (TV, Destacados, Películas, Series, Kids…).");
         subheading(s, "La primera vez que la abres");
@@ -357,9 +396,13 @@ public final class RecommendationsActivity extends Activity {
     }
 
     /**
-     * 1.6, first of the guide and big: the four Xupers do the same thing, so the person uses the one they like.
+     * 1.6, first of the guide and big: the three Xupers and Telelatino GM do the same thing, so the person uses the
+     * one they like. Names the ones on the box; null with fewer than two (nothing to choose).
      */
     private View chooseXuper() {
+        java.util.List<String> names = XuperApps.names(this, XuperApps.TV_PKG, XuperApps.X1X_PKG, XuperApps.GM_PKG,
+                XuperApps.TELELATINO_PKG);
+        if (names.size() < 2) return null;
         LinearLayout s = vertical();
         int pad = Ui.u(22);
         s.setPadding(pad, Ui.u(20), pad, Ui.u(22));
@@ -369,12 +412,12 @@ public final class RecommendationsActivity extends Activity {
         bg.setCornerRadius(Ui.uf(16));
         s.setBackground(bg);
         TextView t = Ui.text(this, 30, Ui.medium, 1f);
-        t.setText("Elige el Xuper que más te guste");
+        t.setText("Elige la app que más te guste");
         t.setSingleLine(false);
         t.setEllipsize(null);
         s.addView(t);
         TextView p = Ui.text(this, 19, Ui.regular, 0.9f);
-        p.setText("Xuper TV, Xuper X1X, Xuper GM y XuperAmigOnlyTV sirven para lo mismo: canales en vivo, películas y series. Solo cambia cómo se ven. Usa el que te sea más cómodo; si uno no carga, prueba con otro.");
+        p.setText(XuperApps.join(names, "y") + " sirven para lo mismo: canales en vivo, películas y series. Solo cambia cómo se ven. Usa la que te sea más cómoda; si una no carga, prueba con otra.");
         p.setSingleLine(false);
         p.setEllipsize(null);
         p.setLineSpacing(0, 1.15f);
@@ -386,8 +429,8 @@ public final class RecommendationsActivity extends Activity {
      * Xuper GM (com.gm.xuper since 1.6.3, also "Xuper" to Android): back in 1.6 in its developer's new build. Opens on
      * «Destacados», with a Telegram notice that «No mostrar más» closes for good; live TV is «TV», last in the menu.
      */
-    private View xuperGm() {
-        LinearLayout s = section("C", 0xFFFF5C8A, "Xuper GM", XuperApps.GM_PKG, XuperApps.GM_VERSION,
+    private View xuperGm(String letter) {
+        LinearLayout s = section(letter, 0xFFFF5C8A, "Xuper GM", XuperApps.GM_PKG, XuperApps.GM_VERSION,
                 "Sin cuenta ni contraseña  ·  En Favoritas");
         paragraph(s, "No necesitas registrarte ni iniciar sesión: ábrela y empieza a ver. Abre en «Destacados», con películas y series; la TV en vivo está en «TV», al final del menú de la izquierda.");
         subheading(s, "El aviso al abrirla");
@@ -420,21 +463,20 @@ public final class RecommendationsActivity extends Activity {
     }
 
     /** Only while Magis TV / Xuper is installed (put back with «Reinstalar Xuper’s»): its card from before 1.5.7. */
-    private View magisOld() {
-        LinearLayout s = section("M", 0xFF5B8CFF, "Magis TV / Xuper", "com.android.mgstv", XUPER_VERSION,
+    private View magisOld(String letter) {
+        LinearLayout s = section(letter, 0xFF5B8CFF, "Magis TV / Xuper", "com.android.mgstv", XUPER_VERSION,
                 "Xuper anterior");
         steps(s,
                 "Al usarla por primera vez tienes 7 días gratis.",
                 "Al terminar ese periodo puedes:\n•  Borrar los datos de la app para volver a tener el periodo gratis (si el servicio lo permite).\n•  Iniciar sesión con tu cuenta de Xuper.",
                 "¿Aún no tienes cuenta? Regístrate desde la misma opción de vinculación: escribe tu correo, espera el código de verificación que te llegará, escríbelo y listo.");
-        warning(s, "No actualices esta app",
-                "Al abrirla puede aparecer «Actualización de versión»: elige siempre «Cancelar», nunca «Actualizar». No la actualices a otra versión sin revisar antes esta guía de uso. Si ya la actualizaste y dejó de funcionar, usa «Revisión de Xupers» en la pantalla principal para volver a la versión recomendada.");
+        xuperWarning(s, "Xuper (Magis TV)");
         return s;
     }
 
     /** Only while Xuper Crystal Clear is installed: its card from before 1.5.7. */
-    private View crystalOld() {
-        LinearLayout s = section("X", 0xFF9F7AEA, "Xuper Crystal Clear", "com.xuper.crystalclear",
+    private View crystalOld(String letter) {
+        LinearLayout s = section(letter, 0xFF9F7AEA, "Xuper Crystal Clear", "com.xuper.crystalclear",
                 CRYSTAL_VERSION, null);
         paragraph(s, "No necesita iniciar sesión. Comprueba que tengas la versión " + CRYSTAL_VERSION
                 + " (es la que muestra la app al abrirla; en los Ajustes de Android aparece como 4.34.4) y disfrútala.");
@@ -442,29 +484,39 @@ public final class RecommendationsActivity extends Activity {
                 "Entonces no tienes la versión " + CRYSTAL_VERSION + " que necesitas. Reinstala Xuper Crystal Clear desde su opción en Aura:");
         steps(s,
                 "Regresa a la pantalla principal de Aura.",
-                "Entra en «Revisión de Xupers».",
+                "Entra en «Revisión de apps».",
                 "En «Más versiones de Xuper», elige «Xuper Crystal Clear».");
         paragraph(s, "Aura descarga e instala la versión oficial por ti.");
         return s;
     }
 
+    /** The rule for updates, the same everywhere: only Aura's; the app's own request is a fault of the app. */
+    private static final String ONLY_AURA_TITLE = "Actualiza solo si Aura te lo pide";
+    private static final String APP_ASKS = "Si la propia app te pide actualizarse, haz caso omiso y elige «Cancelar»: es un error de la app y significa que en ese momento no está funcionando. No la desinstales.";
+
     private void xuperWarning(LinearLayout s, String name) {
-        warning(s, "No actualices esta app",
-                "Si al abrirla te pide actualizarse, elige siempre «Cancelar». No la actualices ni la desinstales sin revisar antes esta guía de uso. Si ya la actualizaste y dejó de funcionar, entra en «Revisión de Xupers» (pantalla principal) y elige «"
+        warning(s, ONLY_AURA_TITLE, "Si Aura te pide actualizarla, acepta: es la versión correcta.\n\n" + APP_ASKS
+                + "\n\nSi ya la actualizaste desde la app y dejó de funcionar, entra en «Revisión de apps» (pantalla principal) y elige «"
                         + name + "»: Aura instala por ti la versión recomendada.");
     }
 
-    private View amigonly(String letter) {
-        LinearLayout s = section(letter, 0xFF2AABEE, "XuperAmigOnlyTV", "com.xuper.amigonly.tv.new", null,
-                "Inicia sesión con Telegram");
+    /**
+     * Telelatino GM (com.gm.telelatino, "Tele Latino" to Android): since 1.6.4, in XuperAmigOnlyTV's place. Its menu is
+     * across the top; the Telegram notice comes up with «No mostrar más» already selected.
+     */
+    private View telelatino(String letter) {
+        LinearLayout s = section(letter, 0xFF2AABEE, "Telelatino GM", XuperApps.TELELATINO_PKG,
+                XuperApps.TELELATINO_VERSION, "Sin cuenta ni contraseña  ·  En Favoritas");
+        paragraph(s, (XuperSwap.hadAmigOnly(this) ? "Es nueva y ocupa el lugar de XuperAmigOnlyTV, que dejó de funcionar. " : "")
+                + "No necesitas registrarte, ni celular, ni Telegram: ábrela y empieza a ver.");
+        subheading(s, "La primera vez que la abres");
         steps(s,
-                "Abre XuperAmigOnlyTV: aparecerá un código QR.",
-                "Escanéalo con la cámara de tu celular; se abrirá un chatbot de Telegram.",
-                "En el chat escribe /start.",
-                "Elige la opción para unirte al canal y completa la suscripción.",
-                "Regresa a la TV Box y selecciona «Activar», abajo a la derecha.");
-        note(s, "Cada cuenta de Telegram puede tener 2 dispositivos vinculados (2 TV Box).");
-        note(s, "¿Prefieres verlo? En «Tutoriales» (arriba en la pantalla principal) está el video «Cómo usar XuperAmigOnlyTV».");
+                "Aparece un aviso para unirte a un canal de Telegram, con un código QR. No necesitas unirte.",
+                "Presiona OK en «No mostrar más» (ya está seleccionado) y no vuelve a salir.",
+                "Listo: el menú está arriba. Muévete con ◀ ▶ entre Destacados, Película, Series, Kids, Anime, Explorar, TV y Partidos, y baja con ▼ para elegir.",
+                "La TV en vivo está en «TV»: elige un canal de la lista de la izquierda y presiona OK.");
+        note(s, "¿Prefieres verlo? En «Tutoriales» (arriba en la pantalla principal) está el video «Cómo usar Telelatino GM».");
+        xuperWarning(s, "Telelatino GM");
         return s;
     }
 
@@ -500,41 +552,69 @@ public final class RecommendationsActivity extends Activity {
 
     /** For whoever uses Xuper TV, Xuper X1X or Xuper GM: what to do on a day they do not load (no known schedule yet). */
     private View scheduleXuper() {
-        LinearLayout s = section("1", 0xFF5B8CFF, "Si usas Xuper TV, Xuper X1X o Xuper GM", null,
-                null, "Xuper TV " + XuperApps.TV_VERSION + "  ·  Xuper X1X " + XuperApps.X1X_VERSION
-                        + "  ·  Xuper GM " + XuperApps.GM_VERSION);
-        steps(s, NoticeBoard.list(board, "xuper2_pasos",
-                "Si una de ellas no carga, prueba con otra: son servicios distintos.",
-                "Revisa tu internet con «Probar mi internet» (abajo).",
-                "Si ninguna carga, normalmente es una falla temporal de su servicio y vuelve sola más tarde.",
-                "Mientras tanto, usa Stremio o XuperAmigOnlyTV para seguir disfrutando de tus programas y series favoritas."));
-        warning(s, "Importante: no actualices ni desinstales", NoticeBoard.text(board, "xuper2_importante",
-                "Si Xuper TV, Xuper X1X o Xuper GM dejan de cargar, o te muestran un aviso para actualizarse, haz caso omiso: no las actualices ni las desinstales.\n\n"
-                        + "Si ya lo hiciste y dejó de funcionar, entra en «Revisión de Xupers» (pantalla principal) y elige la app para volver a la versión recomendada."));
+        java.util.List<String> names = XuperApps.names(this, XuperApps.XUPERS);
+        boolean one = names.size() == 1;
+        StringBuilder versions = new StringBuilder();
+        for (String pkg : XuperApps.XUPERS) {
+            if (!has(pkg)) continue;
+            versions.append(versions.length() > 0 ? "  ·  " : "").append(XuperApps.displayName(this, pkg)).append(' ')
+                    .append(XuperApps.target(pkg).recommended);
+        }
+        LinearLayout s = section("1", 0xFF5B8CFF, "Si usas " + XuperApps.join(names, "o"), null, null, versions.toString());
+        java.util.List<String> steps = new java.util.ArrayList<>();
+        if (!one) steps.add("Si una de ellas no carga, prueba con otra: son servicios distintos.");
+        steps.add("Revisa tu internet con «Probar mi internet» (abajo).");
+        steps.add(one ? "Si tu internet está bien, normalmente es una falla temporal de su servicio y vuelve sola más tarde."
+                : "Si ninguna carga, normalmente es una falla temporal de su servicio y vuelve sola más tarde.");
+        addMeanwhile(steps);
+        steps(s, NoticeBoard.list(board, "xuper2_pasos", steps.toArray(new String[0])));
+        warning(s, ONLY_AURA_TITLE, NoticeBoard.text(board, "xuper2_importante",
+                ignoreUpdates(names) + "Si ya la actualizaste desde la app y dejó de funcionar, entra en «Revisión de apps» (pantalla principal) y elige la app para volver a la versión recomendada."));
         return s;
+    }
+
+    private void addMeanwhile(java.util.List<String> steps) {
+        String alt = XuperApps.alternatives(this);
+        if (!alt.isEmpty()) steps.add("Mientras tanto, usa " + alt + " para seguir disfrutando de tus programas y series favoritas.");
+    }
+
+    private static String ignoreUpdates(java.util.List<String> names) {
+        boolean one = names.size() == 1;
+        return "Si Aura te pide actualizar una app, acepta: es la versión correcta.\n\nSi " + XuperApps.join(names, "o")
+                + (one ? " te pide" : " te piden") + " actualizarse, haz caso omiso: es un error de la app y significa que en ese momento no está funcionando. No "
+                + (one ? "la" : "las") + " desinstales.\n\n";
     }
 
     /** Only with Crystal Clear or Magis TV installed (XuperApps.oldInstalled). For whoever chose them: when they work and what to use after 10 p.m. */
     private View scheduleXuperOld() {
-        LinearLayout s = section("X", 0xFF9F7AEA, "Si decidiste usar Xuper Crystal Clear o Magis TV / Xuper", null,
-                null, "Xuper Crystal Clear " + CRYSTAL_VERSION + "  ·  Magis TV / Xuper " + XUPER_VERSION);
-        steps(s, NoticeBoard.list(board, "xuper_pasos",
-                "De día funcionan con normalidad, más o menos de 11:30 a.m. a 10:00 p.m.",
+        java.util.List<String> names = XuperApps.names(this, XuperApps.CRYSTAL_PKG, XuperApps.MAGIS_PKG);
+        String versions = (has(XuperApps.CRYSTAL_PKG) ? "Xuper Crystal Clear " + CRYSTAL_VERSION : "")
+                + (names.size() == 2 ? "  ·  " : "") + (has(XuperApps.MAGIS_PKG) ? "Magis TV / Xuper " + XUPER_VERSION : "");
+        LinearLayout s = section("X", 0xFF9F7AEA, "Si decidiste usar " + XuperApps.join(names, "o"), null, null, versions);
+        java.util.List<String> steps = new java.util.ArrayList<>(java.util.Arrays.asList(
+                "De día funciona con normalidad, más o menos de 11:30 a.m. a 10:00 p.m.",
                 "Por la noche, cerca de las 10:00 p.m., su servicio suele caerse.",
-                "Vuelven a funcionar por la mañana, aproximadamente a las 11:30 a.m. Es una hora aproximada: depende del servicio de estas apps, así que algunos días puede ser un poco antes o un poco después.",
-                "Mientras tanto, usa Stremio o XuperAmigOnlyTV para seguir disfrutando de tus programas y series favoritas."));
-        warning(s, "Importante: no actualices ni desinstales", NoticeBoard.text(board, "xuper_importante",
-                "Si Xuper Crystal Clear o Magis TV / Xuper dejan de cargar, o te muestran un aviso para actualizarse, haz caso omiso: no las actualices ni las desinstales.\n\n"
-                        + "Se trata de una falla temporal del servicio, frecuente en estos días, y normalmente se resuelve sola por la mañana. Mientras tanto, puedes usar Stremio o XuperAmigOnlyTV."));
+                "Vuelve a funcionar por la mañana, aproximadamente a las 11:30 a.m. Es una hora aproximada: depende de su servicio, así que algunos días puede ser un poco antes o un poco después."));
+        addMeanwhile(steps);
+        steps(s, NoticeBoard.list(board, "xuper_pasos", steps.toArray(new String[0])));
+        String alt = XuperApps.alternatives(this);
+        warning(s, ONLY_AURA_TITLE, NoticeBoard.text(board, "xuper_importante",
+                ignoreUpdates(names) + "Se trata de una falla temporal del servicio, frecuente en estos días, y normalmente se resuelve sola por la mañana."
+                        + (alt.isEmpty() ? "" : " Mientras tanto, puedes usar " + alt + ".")));
         return s;
     }
 
-    /** For whoever always uses XuperAmigOnlyTV: it works at night, with an occasional early-morning outage. */
-    private View scheduleAmigOnly() {
-        LinearLayout s = section("2", 0xFF2AABEE, "Si decidiste usar XuperAmigOnlyTV", null, null, null);
-        paragraph(s, NoticeBoard.text(board, "amigonly_texto", "Puedes usarla a cualquier hora, también en la noche."));
-        warning(s, "En la madrugada", NoticeBoard.text(board, "amigonly_madrugada",
-                "Algunos días puede dejar de cargar en la madrugada, entre las 3:00 y las 4:00 a.m. Vuelve por la mañana, aproximadamente a las 8:00 a.m."));
+    /** Telelatino GM: another app to turn to when a Xuper does not load (no known schedule yet). */
+    private View scheduleTelelatino(String number) {
+        LinearLayout s = section(number, 0xFF2AABEE, "Si usas Telelatino GM", null, null,
+                "Telelatino GM " + XuperApps.TELELATINO_VERSION);
+        boolean xupers = !XuperApps.names(this, XuperApps.XUPERS).isEmpty(), stremio = has(XuperApps.STREMIO_PKG);
+        String other = xupers ? stremio ? "un Xuper o con Stremio" : "un Xuper" : stremio ? "Stremio" : null;
+        paragraph(s, NoticeBoard.text(board, "telelatino_texto", xupers
+                ? "Es otra app, aparte de los Xuper: si uno de ellos no carga, prueba con Telelatino GM; y si la que no carga es Telelatino GM, prueba con " + other + "."
+                : "Si no carga, normalmente es una falla temporal de su servicio y vuelve sola más tarde." + (other == null ? "" : " Mientras tanto, prueba con " + other + ".")));
+        warning(s, ONLY_AURA_TITLE, NoticeBoard.text(board, "telelatino_importante",
+                APP_ASKS + "\n\nSi ya la actualizaste desde la app y dejó de funcionar, entra en «Revisión de apps» (pantalla principal) y elige Telelatino GM para volver a la versión recomendada."));
         return s;
     }
 
@@ -704,11 +784,14 @@ public final class RecommendationsActivity extends Activity {
 
     private View careApps() {
         LinearLayout s = section("6", 0xFF7BD88F, "Apps y espacio", null, null, null);
-        bullets(s,
+        java.util.List<String> tips = new java.util.ArrayList<>(java.util.Arrays.asList(
                 "Deja al menos 1 GB libre (lo ves arriba en la pantalla principal); con poco espacio todo se vuelve lento.",
                 "Desinstala las apps que no uses.",
-                "Instala apps solo de Play Store o de fuentes de confianza.",
-                "No actualices Xuper TV, Xuper X1X ni Xuper GM sin revisar la Guía de uso.");
+                "Instala apps solo de Play Store o de fuentes de confianza."));
+        java.util.List<String> names = XuperApps.names(this, XuperApps.TV_PKG, XuperApps.X1X_PKG, XuperApps.GM_PKG,
+                XuperApps.TELELATINO_PKG);
+        if (!names.isEmpty()) tips.add("Actualiza " + XuperApps.join(names, "y") + " solo si Aura te lo pide. Si te lo pide la propia app, haz caso omiso: es un error de la app y significa que no está funcionando.");
+        bullets(s, tips.toArray(new String[0]));
         return s;
     }
 

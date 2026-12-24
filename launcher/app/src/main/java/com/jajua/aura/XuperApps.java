@@ -36,6 +36,7 @@ import java.util.zip.ZipFile;
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperX1X.apk
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperGM2.apk   (1.6.3: com.gm.xuper; XuperGM.apk
  *       stays for the Auras before, whose Xuper GM is com.gm.xupertv)
+ *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/TelelatinoGM.apk   (1.6.4)
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/Xuper.apk
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/XuperCrystalClear.apk
  *   https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/xupers/SHA256SUMS.txt
@@ -98,6 +99,12 @@ final class XuperApps {
     /** Xuper GM up to 1.6.2 (builds v2.2 and v2.3): its server turned it off on 2026-12-15. */
     static final String OLD_GM_PKG = "com.gm.xupertv";
     static final String GM_VERSION = "5.2.0";
+    /**
+     * Telelatino GM ("Tele Latino" to Android), since 1.6.4 in XuperAmigOnlyTV's place, which stopped working. No
+     * account; opens on «Destacados», with the same Telegram notice as Xuper GM.
+     */
+    static final String TELELATINO_PKG = "com.gm.telelatino";
+    static final String TELELATINO_VERSION = "5.46.8";
     /** The ones they replaced (still offered by "Reinstalar Xuper's"). */
     static final String MAGIS_PKG = "com.android.mgstv";
     static final String CRYSTAL_PKG = "com.xuper.crystalclear";
@@ -107,6 +114,7 @@ final class XuperApps {
             new Target("XuperTV.apk", TV_PKG, R.string.xuper_tv, null, TV_VERSION),
             new Target("XuperX1X.apk", X1X_PKG, R.string.xuper_x1x, null, X1X_VERSION),
             new Target("XuperGM2.apk", GM_PKG, R.string.xuper_gm, null, GM_VERSION),
+            new Target("TelelatinoGM.apk", TELELATINO_PKG, R.string.telelatino_gm, null, TELELATINO_VERSION),
             new Target("XuperCrystalClear.apk", CRYSTAL_PKG, R.string.xuper_crystal,
                     CRYSTAL_REAL_VERSION, CRYSTAL_REAL_VERSION),
             new Target("Xuper.apk", MAGIS_PKG, R.string.xuper_magis, null, XUPER_VERSION),
@@ -120,6 +128,7 @@ final class XuperApps {
         if (TV_PKG.equals(pkg)) return c.getString(R.string.xuper_tv);
         if (X1X_PKG.equals(pkg)) return c.getString(R.string.xuper_x1x);
         if (GM_PKG.equals(pkg) || OLD_GM_PKG.equals(pkg)) return c.getString(R.string.xuper_gm);
+        if (TELELATINO_PKG.equals(pkg)) return c.getString(R.string.telelatino_gm);
         return null;
     }
 
@@ -130,6 +139,53 @@ final class XuperApps {
      */
     static boolean oldInstalled(Context c) {
         return isInstalled(c, CRYSTAL_PKG) || isInstalled(c, MAGIS_PKG);
+    }
+
+    static final String STREMIO_PKG = "com.stremio.one";
+    /** The three Xupers of today, in the guide's order. */
+    static final String[] XUPERS = {TV_PKG, X1X_PKG, GM_PKG};
+
+    /** 1.6.4: every text names only the apps on the box. The names of the installed ones among these, in order. */
+    static java.util.List<String> names(Context c, String... pkgs) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String pkg : pkgs) {
+            if (!isInstalled(c, pkg)) continue;
+            String own = displayName(c, pkg);
+            out.add(own != null ? own : CRYSTAL_PKG.equals(pkg) ? "Xuper Crystal Clear"
+                    : MAGIS_PKG.equals(pkg) ? "Magis TV / Xuper" : STREMIO_PKG.equals(pkg) ? "Stremio" : pkg);
+        }
+        return out;
+    }
+
+    /** "A, B y C" (with {@code last} = "y", "o", "ni"). */
+    static String join(java.util.List<String> names, String last) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < names.size(); i++) {
+            if (i > 0) b.append(i == names.size() - 1 ? " " + last + " " : ", ");
+            b.append(names.get(i));
+        }
+        return b.toString();
+    }
+
+    /** What to use while a Xuper is down: Telelatino GM and Stremio, the ones installed; "" if neither is. */
+    static String alternatives(Context c) {
+        return join(names(c, TELELATINO_PKG, STREMIO_PKG), "o");
+    }
+
+    /** The night notice built into Aura, about the installed apps only. */
+    static String nightText(Context c) {
+        boolean old = oldInstalled(c);
+        java.util.List<String> n = old ? names(c, CRYSTAL_PKG, MAGIS_PKG) : names(c, XUPERS);
+        boolean one = n.size() == 1;
+        String alt = alternatives(c);
+        return (old ? "Desde las 10:00 p.m. " : "Por la noche, ") + (n.isEmpty() ? "tus apps" : join(n, "y"))
+                + (one ? " puede" : " pueden") + " dejar de funcionar por fallas de su servicio; si pasa, normalmente "
+                + (one ? "vuelve sola" : "vuelven solas") + (old
+                ? " por la mañana, aproximadamente a las 11:30 a.m. (la hora exacta depende de su servicio)." : " más tarde.")
+                + (alt.isEmpty() ? "" : "\n\nSi prefieres no esperar, puedes usar " + alt
+                + " para seguir disfrutando de tus programas y series favoritas sin interrupciones.")
+                + (one ? "\n\nImportante: si deja de cargar, no la desinstales, y actualízala solo si Aura te lo pide. Si te lo pide la propia app, haz caso omiso: es un error de la app y significa que no está funcionando."
+                : "\n\nImportante: si dejan de cargar, no las desinstales, y actualízalas solo si Aura te lo pide. Si te lo pide la propia app, haz caso omiso: es un error de la app y significa que no está funcionando.");
     }
 
     static boolean isInstalled(Context c, String pkg) {

@@ -29,7 +29,7 @@ public final class ReinstallActivity extends Activity {
     static final String EXTRA_PKG = "pkg";
     /** With EXTRA_PKG: the user already said yes (the home screen's version notice), so download right away. */
     static final String EXTRA_NOW = "now";
-    /** With EXTRA_NOW: also when the box has the same version (a better build of it, «Revisión de Xupers»). */
+    /** With EXTRA_NOW: also when the box has the same version (a better build of it, «Revisión de apps»). */
     static final String EXTRA_FORCE = "force";
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();

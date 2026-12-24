@@ -5,35 +5,52 @@
    "titulo": "Tu control remoto",
    "descripcion": "Las pilas, el botón para enlazarlo y cómo moverte por tu TV Box.",
    "duracion": "0:55",
-   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/control.mp4",
-   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/control.jpg"
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/control-v2.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/control-v2.jpg"
   },
   {
    "id": "xupertv",
    "titulo": "Cómo usar Xuper TV",
    "descripcion": "Sin cuenta ni contraseña: ábrela y cierra el aviso de Telegram.",
-   "duracion": "0:42",
-   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xupertv.mp4",
-   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xupertv.jpg"
+   "duracion": "0:47",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xupertv-v2.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xupertv-v2.jpg",
+   "solo_con": [
+    "com.fczx.xuper"
+   ]
   },
   {
    "id": "xuperx1x",
    "titulo": "Cómo usar Xuper X1X",
    "descripcion": "Sin cuenta ni contraseña: ábrela y empieza a ver la TV en vivo.",
-   "duracion": "1:10",
-   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xuperx1x.mp4",
-   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xuperx1x.jpg"
+   "duracion": "1:16",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xuperx1x-v2.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xuperx1x-v2.jpg",
+   "solo_con": [
+    "com.xutv.x1x"
+   ]
   },
   {
    "id": "xupergm",
    "titulo": "Cómo usar Xuper GM",
    "descripcion": "Sin cuenta ni contraseña: ábrela y quita el aviso de Telegram para siempre.",
-   "duracion": "0:40",
-   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xupergm.mp4",
-   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xupergm.jpg",
+   "duracion": "0:46",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xupergm-v2.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/xupergm-v2.jpg",
    "solo_con": [
     "com.gm.xupertv",
     "com.gm.xuper"
+   ]
+  },
+  {
+   "id": "telelatino",
+   "titulo": "Cómo usar Telelatino GM",
+   "descripcion": "Sin cuenta ni contraseña: ábrela y quita el aviso de Telegram para siempre.",
+   "duracion": "0:49",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/telelatino.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/telelatino.jpg",
+   "solo_con": [
+    "com.gm.telelatino"
    ]
   },
   {
@@ -42,7 +59,10 @@
    "descripcion": "Inicia sesión con Telegram en un par de minutos.",
    "duracion": "0:51",
    "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/amigonly.mp4",
-   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/amigonly.jpg"
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/amigonly.jpg",
+   "solo_con": [
+    "com.xuper.amigonly.tv.new"
+   ]
   },
   {
    "id": "stremio",
@@ -50,15 +70,18 @@
    "descripcion": "Inicia sesión con el código QR desde tu celular.",
    "duracion": "0:48",
    "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/stremio.mp4",
-   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/stremio.jpg"
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/stremio.jpg",
+   "solo_con": [
+    "com.stremio.one"
+   ]
   },
   {
    "id": "nocarga",
    "titulo": "Si una app no carga",
    "descripcion": "Qué revisar, qué usar mientras tanto y cómo volver a la versión que funciona.",
-   "duracion": "1:14",
-   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/nocarga-v2.mp4",
-   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/nocarga-v2.jpg"
+   "duracion": "1:16",
+   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/nocarga-v3.mp4",
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/nocarga-v3.jpg"
   },
   {
    "id": "nocarga-anterior",

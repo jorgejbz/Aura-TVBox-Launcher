@@ -9,14 +9,6 @@
    "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/control.jpg"
   },
   {
-   "id": "amigonly",
-   "titulo": "Cómo usar XuperAmigOnlyTV",
-   "descripcion": "Inicia sesión con Telegram en un par de minutos.",
-   "duracion": "0:51",
-   "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/amigonly.mp4",
-   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/amigonly.jpg"
-  },
-  {
    "id": "stremio",
    "titulo": "Cómo entrar a Stremio",
    "descripcion": "Inicia sesión con el código QR desde tu celular.",

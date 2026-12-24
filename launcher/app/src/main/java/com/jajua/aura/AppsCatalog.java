@@ -207,6 +207,7 @@ final class AppsCatalog {
             } catch (PackageManager.NameNotFoundException e) {
                 update = false;
             }
+            if (pkg.equals(Favorites.AMIGONLY)) continue; // It stopped working: XuperSwap removes it (1.6.4).
             if (pkg.equals(c.getPackageName())) continue; // Aura updates itself from its own release.
             offers.add(new Offer(id, key, url, pkg, m[3], m[2], code, update, bundle));
             keepFiles.add(f.getName());

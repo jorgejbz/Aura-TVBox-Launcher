@@ -376,17 +376,11 @@ public final class HomeActivity extends Activity implements Card.Listener {
             SystemUpgrade.afterBoot(app);
             continueAfterUpdate(app);
         }, "aura-mejoras-update").start();
-        // Two minutes in (after the start-up rush and the cleanup): XuperAmigOnlyTV if the box never had it.
-        main.postDelayed(() -> new Thread(() -> {
-            if (!HeatGuard.waitCool(95, 20 * 60_000L)) return; // Installing an app is heavy work too.
-            EssentialApps.ensure(app);
-            main.post(this::refreshBadge);
-        }, "aura-esenciales").start(), 120_000);
-        // Three minutes in (after the cleanup and the essential apps, which also use the box's adbd): the Aura in
+        // Three minutes in (after the cleanup, which also uses the box's adbd): the Aura in
         // /system becomes this one if an update left it older, so a factory reset keeps the newest Aura. No restart.
         // The copy is light (one 400 KB file), so only a box at the warning heat waits; and it is retried every
         // 5 minutes for an hour, because the box's adbd serves one connection at a time (a PC connected to it,
-        // the cleanup or the essential apps make a try fail) and an update must not stay out of /system until
+        // the cleanup or an app swap make a try fail) and an update must not stay out of /system until
         // the next start: a factory reset would bring the older Aura back (a test box, 2026-12-04).
         main.postDelayed(() -> new Thread(() -> {
             for (int i = 0; i < 12; i++) {
@@ -469,7 +463,8 @@ public final class HomeActivity extends Activity implements Card.Listener {
             main.postDelayed(() -> new Thread(() -> checkXupers(xApp), "aura-xupers").start(), 1_500);
         }
         // 1.5.7: Xuper TV and Xuper GM take the place of Magis TV and Crystal Clear; 1.5.8: Xuper X1X takes Magis TV's;
-        // 1.6: Xuper GM comes back in its new build; 1.6.2: the Xupers follow the release's builds (every 6 hours).
+        // 1.6: Xuper GM comes back in its new build; 1.6.2: the Xupers follow the release's builds (every 6 hours);
+        // 1.6.4: Telelatino GM takes XuperAmigOnlyTV's.
         XuperSwap.homeShown = true;
         final Context swapApp = getApplicationContext();
         final boolean swapNow = firstStart;
@@ -559,7 +554,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
                     View v = tileRow.getChildAt(i);
                     if (!(v instanceof Card) || !"tile:update".equals(((Card) v).entry.key)) continue;
                     Card card = (Card) v;
-                    // «Revisión de Xupers» (1.6.2): a number only for updates of what the box has (an app of the
+                    // «Revisión de apps» (1.6.2): a number only for updates of what the box has (an app of the
                     // "apps" folder, or a Xuper that is not the release's file). Apps not installed are listed
                     // inside, without a number; Aura's own update is the header's pill and «Sistema».
                     card.setBadge(n[0] - (newer != null ? 1 : 0) + xupers);
@@ -944,7 +939,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
         msg.setEllipsize(null);
         msg.setLineSpacing(Ui.uf(2), 1f);
         msg.setText(NoticeBoard.nightText(this,
-                getString(XuperApps.oldInstalled(this) ? R.string.night_text_old : R.string.night_text)));
+                XuperApps.nightText(this)));
         v.addView(msg);
         final android.widget.CheckBox hide = new android.widget.CheckBox(this);
         hide.setText(R.string.night_hide);
@@ -1170,6 +1165,20 @@ public final class HomeActivity extends Activity implements Card.Listener {
         bg.setStroke(Math.max(1, Ui.u(on ? 1.5f : 1f)), on ? 0xB3FFFFFF : 0x33FFFFFF);
     }
 
+    /** The line under a pill's title; the ones that name apps name only the installed ones (1.6.4). */
+    private String pillDesc(int desc) {
+        if (desc == R.string.recs_button_desc) {
+            java.util.List<String> n = XuperApps.names(this, XuperApps.TV_PKG, XuperApps.X1X_PKG, XuperApps.GM_PKG,
+                    XuperApps.TELELATINO_PKG, XuperApps.STREMIO_PKG);
+            if (!n.isEmpty()) return "Cómo usar " + XuperApps.join(n, "y");
+        } else if (desc == R.string.sched_button_desc) {
+            java.util.List<String> n = XuperApps.names(this, XuperApps.TV_PKG, XuperApps.X1X_PKG, XuperApps.GM_PKG,
+                    XuperApps.TELELATINO_PKG);
+            if (!n.isEmpty()) return "Si " + XuperApps.join(n, "o") + (n.size() == 1 ? " no carga" : " no cargan") + ", entra aquí";
+        }
+        return getString(desc);
+    }
+
     private TextView pill(int label, int desc, Runnable open) {
         final TextView b = Ui.text(this, 12.5f, Ui.medium, 1f);
         b.setText(label);
@@ -1192,7 +1201,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
             v.animate().scaleX(has ? 1.08f : 1f).scaleY(has ? 1.08f : 1f).setDuration(150).start();
             if (has) {
                 aura.setTint(Ui.ACCENT);
-                showHero(new Entry("btn:" + label, null, getString(label), getString(desc), null, false));
+                showHero(new Entry("btn:" + label, null, getString(label), pillDesc(desc), null, false));
             }
         });
         b.setOnClickListener(v -> open.run());

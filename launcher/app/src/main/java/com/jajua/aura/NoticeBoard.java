@@ -22,11 +22,12 @@ import java.net.URL;
  * <pre>
  * {
  *   "novedad": {"id": "2026-11-27", "titulo": "…", "texto": "…"},   // optional: a highlighted card on top
+ *                // + "solo_con": ["com.xuper.crystalclear", …] (1.6.4): only on a box with one of these installed
  *   "xuper2_pasos": ["…", "…"],         // optional: the steps for Xuper TV / Xuper X1X (Xuper GM in 1.5.7)
  *   "xuper2_importante": "…",           // optional: their "Importante" box
  *   "xuper_pasos", "xuper_importante"   // the same for Crystal Clear / Magis TV, read by Auras before 1.5.7
- *   "amigonly_texto": "…",              // optional: XuperAmigOnlyTV
- *   "amigonly_madrugada": "…",          // optional: its "En la madrugada" box
+ *   "telelatino_texto": "…",            // optional (1.6.4): Telelatino GM
+ *   "telelatino_importante": "…",       // optional (1.6.4): its "no actualices" box
  *   "porque": ["…", "…"]                // optional: the "¿Por qué pasa?" paragraphs
  * }
  * </pre>
@@ -101,6 +102,12 @@ final class NoticeBoard {
     static JSONObject news(Context c) {
         JSONObject n = get(c).optJSONObject("novedad");
         if (n == null || n.optString("texto", "").trim().isEmpty()) return null;
+        JSONArray only = n.optJSONArray("solo_con");
+        if (only != null && only.length() > 0) {
+            boolean has = false;
+            for (int i = 0; i < only.length(); i++) has |= XuperApps.isInstalled(c, only.optString(i));
+            if (!has) return null; // News about an app this box does not have.
+        }
         return inDailyHours(n.optString("horario", "")) ? n : null;
     }
 

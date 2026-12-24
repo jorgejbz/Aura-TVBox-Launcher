@@ -207,7 +207,7 @@
             android:label="@string/sp_title"
             android:theme="@style/Theme.Aura.Transparent" />
 
-        <!-- «Revisión de Xupers» (home tile): each Xuper against the release, and new apps (XupersActivity). -->
+        <!-- «Revisión de apps» (home tile): each Xuper against the release, and new apps (XupersActivity). -->
         <activity
             android:name=".XupersActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"

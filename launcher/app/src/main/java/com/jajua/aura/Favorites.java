@@ -13,7 +13,10 @@ import java.util.Set;
 final class Favorites {
     private static final String PREFS = "aura";
     private static final String KEY = "favorites";
-    /** XuperAmigOnlyTV: a default favourite since 1.4.3, in YouTube's place. */
+    /**
+     * XuperAmigOnlyTV: a default favourite from 1.4.3 (in YouTube's place) to 1.6.3. It stopped working: since 1.6.4
+     * Telelatino GM takes its place and Aura uninstalls it ({@link #XUPER_SWAPS}).
+     */
     static final String AMIGONLY = "com.xuper.amigonly.tv.new";
     private static final String YOUTUBE = "com.google.android.youtube.tv";
 
@@ -32,21 +35,23 @@ final class Favorites {
             // Magis TV first: on a box that never had Xuper GM, it is the one removed before Xuper X1X is installed.
             {XuperApps.MAGIS_PKG, XuperApps.X1X_PKG, "x1x_from_magis", XuperApps.OLD_GM_PKG}, // 1.5.7 keyed it by package
             // 1.5.8's {Xuper GM -> Xuper X1X} is gone: since 1.6 Xuper GM stays, next to Xuper X1X (XuperSwap.ADDS).
+            {AMIGONLY, XuperApps.TELELATINO_PKG, "telelatino_164"}, // 1.6.4; a box without the old one gets the new one too
     };
 
     private static final String STREMIO = "com.stremio.one";
     /**
-     * 1.6: the four Xupers lead the row in this order; Stremio leaves it (Xuper GM takes its place) but stays
-     * installed and in «Apps». The person's own row gets the same change once ({@link #order16}).
+     * 1.6: the three Xupers and Telelatino GM (XuperAmigOnlyTV before 1.6.4) lead the row in this order; Stremio
+     * leaves it (Xuper GM takes its place) but stays installed and in «Apps». The person's own row gets the same change once ({@link #order16}).
      */
-    static final List<String> XUPERS = Arrays.asList(XuperApps.TV_PKG, XuperApps.X1X_PKG, XuperApps.GM_PKG, AMIGONLY);
+    static final List<String> XUPERS = Arrays.asList(XuperApps.TV_PKG, XuperApps.X1X_PKG, XuperApps.GM_PKG,
+            XuperApps.TELELATINO_PKG);
     private static final String ORDER_16 = "favorites_16";
 
     private static final List<String> DEFAULTS = Arrays.asList(
             XuperApps.TV_PKG,
             XuperApps.X1X_PKG,
             XuperApps.GM_PKG,
-            AMIGONLY,
+            XuperApps.TELELATINO_PKG,
             "com.netflix.ninja",
             "com.amazon.amazonvideo.livingroom",
             "com.disney.disneyplus",
@@ -87,7 +92,7 @@ final class Favorites {
         return out;
     }
 
-    /** The four Xupers first, in order, then the rest as it was; {@code dropStremio}: Stremio leaves the row. */
+    /** {@link #XUPERS} first, in order, then the rest as it was; {@code dropStremio}: Stremio leaves the row. */
     private static List<String> lead(List<String> row, boolean dropStremio) {
         List<String> out = new ArrayList<>(XUPERS);
         for (String pkg : row) {

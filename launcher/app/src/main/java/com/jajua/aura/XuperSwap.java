@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Aura 1.6.2: the Xupers on the box are kept on the release's builds ({@link #builds}), so a new build of an app reaches
  * the boxes by replacing its file in the "xupers" release, with no new Aura.
  * Aura 1.6.3: Xuper GM moved to a new package ({@link #MOVES}): only a box that has the old one gets the new one.
+ * Aura 1.6.4: Telelatino GM replaces XuperAmigOnlyTV, which stopped working (the last pair of the list).
  *
  * For each pair of {@link Favorites#XUPER_SWAPS}: the new app is downloaded from the "xupers" release and checked
  * against SHA256SUMS.txt ({@link XuperApps}); it takes the old one's place in the person's Favorites and remote
@@ -78,7 +79,8 @@ final class XuperSwap {
      * 1.6.2: the Xupers kept on the release's build. New builds often keep the version of the old one, so the installed
      * file is compared with the published hash, not the version.
      */
-    static final String[] BUILDS = {XuperApps.TV_PKG, XuperApps.X1X_PKG, XuperApps.GM_PKG};
+    static final String[] BUILDS = {XuperApps.TV_PKG, XuperApps.X1X_PKG, XuperApps.GM_PKG,
+            XuperApps.TELELATINO_PKG};
     /** When the builds last matched the release; checked again after {@link #BUILDS_MS}. */
     private static final String LAST_BUILDS = "last_builds";
     private static final long BUILDS_MS = 6 * 3600_000L;
@@ -87,6 +89,11 @@ final class XuperSwap {
     /** + package: "hash:count" of failed installs of that hash. */
     private static final String FAILS = "fails_";
     private static final int MAX_FAILS = 3;
+    private static final String HAD_AMIGONLY = "had_amigonly";
+
+    static boolean hadAmigOnly(Context c) {
+        return prefs(c).getBoolean(HAD_AMIGONLY, false);
+    }
 
     /** The swaps and adds are done (the builds check never ends: it runs every {@link #BUILDS_MS}). */
     static boolean allDone(Context c) {
@@ -168,6 +175,8 @@ final class XuperSwap {
 
     private static boolean swap(Context c, String[] pair) {
         String oldPkg = pair[0], newPkg = pair[1];
+        // The guide tells whoever had XuperAmigOnlyTV that Telelatino GM is there in its place.
+        if (Favorites.AMIGONLY.equals(oldPkg) && installed(c, oldPkg)) prefs(c).edit().putBoolean(HAD_AMIGONLY, true).apply();
         XuperApps.Target t = XuperApps.target(newPkg);
         if (t == null) return false;
         XuperApps.Check check = null;
