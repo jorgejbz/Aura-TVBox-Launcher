@@ -423,7 +423,7 @@ final class SystemUpgrade {
             android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
             String mine = pi.versionName;
             String ran = prefs.getString("ran_version", null);
-            prefs.edit().putString("ran_version", mine).commit();
+            setRanVersion(c, mine);
             if (mine.equals(ran)) return false;
             if (ran != null) return true;
             // Updated from an Aura that did not record its version (1.4.1 or older): a recent update only.
@@ -432,6 +432,10 @@ final class SystemUpgrade {
         } catch (android.content.pm.PackageManager.NameNotFoundException e) {
             return false;
         }
+    }
+
+    static void setRanVersion(Context c, String version) {
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("ran_version", version).commit();
     }
 
     /** On start: if the upgrade had to open ADB, close it again now that the box rebooted. */

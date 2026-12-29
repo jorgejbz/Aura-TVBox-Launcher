@@ -53,6 +53,8 @@ import java.util.Locale;
  *   {"id": "…", …, "solo_con": ["com.xuper.crystalclear", "com.android.mgstv"]}   // only with one of these installed
  * ]}
  *
+ * "voz": {"video": …} inside a tutorial (since 1.6.5): that tutorial on the boxes with the voice remote.
+ *
  * Since 1.5.7 (Xuper TV and Xuper GM) the list is tutoriales-v2.json, so the Auras before it keep theirs.
  * </pre>
  */
@@ -68,7 +70,9 @@ public final class TutorialsActivity extends Activity {
         /** "solo_con": shown only while one of these apps is installed (e.g. the tutorial for Crystal Clear / Magis). */
         final List<String> onlyWith = new ArrayList<>();
 
-        Tutorial(JSONObject o) {
+        Tutorial(JSONObject all) {
+            // "voz": this tutorial for the boxes whose remote has a microphone (RemoteModel); what it leaves out is shared.
+            JSONObject o = RemoteModel.isVoice() ? merged(all, all.optJSONObject("voz")) : all;
             JSONArray w = o.optJSONArray("solo_con");
             for (int i = 0; w != null && i < w.length(); i++) onlyWith.add(w.optString(i));
             id = o.optString("id");
@@ -77,6 +81,20 @@ public final class TutorialsActivity extends Activity {
             duration = o.optString("duracion");
             video = o.optString("video");
             picture = o.optString("miniatura");
+        }
+    }
+
+    private static JSONObject merged(JSONObject base, JSONObject over) {
+        if (over == null) return base;
+        try {
+            JSONObject o = new JSONObject(base.toString());
+            for (java.util.Iterator<String> k = over.keys(); k.hasNext(); ) {
+                String key = k.next();
+                o.put(key, over.get(key));
+            }
+            return o;
+        } catch (org.json.JSONException e) {
+            return base;
         }
     }
 

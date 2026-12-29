@@ -226,13 +226,18 @@ public final class WelcomeActivity extends Activity {
 
     private View remoteStep() {
         LinearLayout right = vertical();
-        View row = twoColumns(new RemoteView(this), "Tu control remoto",
+        View row = twoColumns(new RemoteView(this, RemoteModel.isVoice() ? RemoteModel.VOICE_OK : RemoteView.CLEAR_BUTTON), "Tu control remoto",
                 null, right);
         // Numbered, so nobody presses the button before putting the batteries in.
         LinearLayout list = vertical();
         stepLine(list, 1, "Ponle las pilas a tu control.");
-        stepLine(list, 2, "Presiona el botón NF, arriba a la derecha (el que brilla en la foto). Así tu control queda enlazado y empieza a funcionar.");
-        stepLine(list, 3, "Apunta el control hacia la TV Box y presiona cualquier botón, por ejemplo OK.");
+        if (RemoteModel.isVoice()) {
+            // Infrared: it works as soon as it has batteries, with nothing to pair.
+            stepLine(list, 2, "Apunta el control hacia la TV Box y presiona el botón OK (el que brilla en la foto).");
+        } else {
+            stepLine(list, 2, "Presiona el botón NF, arriba a la derecha (el que brilla en la foto). Así tu control queda enlazado y empieza a funcionar.");
+            stepLine(list, 3, "Apunta el control hacia la TV Box y presiona cualquier botón, por ejemplo OK.");
+        }
         right.addView(list, 1);
         ((View) right.getChildAt(2)).setVisibility(View.GONE); // No separate paragraph here.
         status.setText("Esperando tu control…");
@@ -608,20 +613,25 @@ public final class WelcomeActivity extends Activity {
 
     /**
      * The box's own remote (res/drawable-nodpi/remote_clean.webp: remote_photo.jpg cut out of its table, for the dark
-     * background) with the clear pairing button at the top right pulsing.
+     * background) with the clear pairing button at the top right pulsing; or remote_voz.webp, with its OK button.
      */
     static final class RemoteView extends View {
         // The clear button on remote_clean.webp, as fractions of the picture (measured on it).
-        private static final float BTN_X = 0.811f, BTN_Y = 0.069f, BTN_W = 0.19f, BTN_H = 0.036f;
+        private static final float[] CLEAR_BUTTON = {0.811f, 0.069f, 0.19f, 0.036f};
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint bmp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final android.graphics.Bitmap photo;
         private final long glowFrom = SystemClock.uptimeMillis();
         private final RectF r = new RectF();
 
-        RemoteView(Context c) {
+        /** The buttons that glow. */
+        private final float[][] buttons;
+
+        RemoteView(Context c, float[]... buttons) {
             super(c);
-            photo = android.graphics.BitmapFactory.decodeResource(c.getResources(), R.drawable.remote_clean);
+            this.buttons = buttons;
+            photo = android.graphics.BitmapFactory.decodeResource(c.getResources(), 
+                    RemoteModel.isVoice() ? R.drawable.remote_voz : R.drawable.remote_clean);
         }
 
         @Override
@@ -630,9 +640,15 @@ public final class WelcomeActivity extends Activity {
             float x = (getWidth() - w) / 2f, y = (getHeight() - h) / 2f;
             r.set(x, y, x + w, y + h);
             c.drawBitmap(photo, null, r, bmp);
-            // The clear button: a glow that grows and fades, and a steady white outline.
-            float cx = x + w * BTN_X, cy = y + h * BTN_Y, bw = w * BTN_W / 2f, bh = h * BTN_H / 2f;
             long since = SystemClock.uptimeMillis() - glowFrom;
+            for (float[] b : buttons) glow(c, x, y, w, h, b, since);
+            // Moving for GLOW_MS, then still (see pulse(): endless redraws overheat the box).
+            if (since < GLOW_MS) postInvalidateDelayed(66);
+        }
+
+        /** One button of the photo: a glow that grows and fades, and a steady white outline. */
+        private void glow(Canvas c, float x, float y, float w, float h, float[] btn, long since) {
+            float cx = x + w * btn[0], cy = y + h * btn[1], bw = w * btn[2] / 2f, bh = h * btn[3] / 2f;
             float t = since < GLOW_MS ? (since % 1600) / 1600f : 0.3f; // Still: a steady, visible glow.
             float g = 1f + 0.9f * t;
             p.setStyle(Paint.Style.FILL);
@@ -644,8 +660,6 @@ public final class WelcomeActivity extends Activity {
             p.setColor(0xFFFFFFFF);
             r.set(cx - bw, cy - bh, cx + bw, cy + bh);
             c.drawRoundRect(r, bh, bh, p);
-            // Moving for GLOW_MS, then still (see pulse(): endless redraws overheat the box).
-            if (since < GLOW_MS) postInvalidateDelayed(66);
         }
     }
 

@@ -14,9 +14,10 @@ import java.util.Collections;
 
 /**
  * Aura updates itself at night (from {@link AutoUpdateJob}, 03:00-05:59, same "Actualizar apps de
- * madrugada" switch), so customers always have the newest version without pressing anything. Only when
- * nothing would restart the box: Aura may install silently (privileged) and this box has no system
- * improvements left to install (those restart it, so they keep waiting for the person). Worker thread.
+ * madrugada" switch), so customers always have the newest version without pressing anything. Only when Aura may
+ * install silently (privileged). System improvements still pending do not hold it back (up to 1.6.4 they did, and
+ * those boxes never updated by themselves): they restart the box, so they wait for the person's OK on their usual
+ * notice. Worker thread.
  */
 final class AuraSelfUpdate {
     private static final String TAG = "AuraNocturna";
@@ -26,11 +27,6 @@ final class AuraSelfUpdate {
     @SuppressWarnings("deprecation")
     static void tryAtNight(Context c) {
         if (!Installer.quiet(c)) return;
-        SystemUpgrade.Manifest m = SystemUpgrade.manifest();
-        if (m != null && !SystemUpgrade.missing(c, m).isEmpty()) {
-            Log.i(TAG, "system improvements pending: the update waits for the person");
-            return;
-        }
         File apk = new File(c.getCacheDir(), "Aura-nocturna.apk");
         try {
             JSONObject release = new JSONObject(new String(UpdateActivity.read(UpdateActivity.LATEST), "UTF-8"));
@@ -52,8 +48,14 @@ final class AuraSelfUpdate {
                 return;
             }
             Log.i(TAG, "installing Aura " + version);
-            // This process ends when Android replaces it; the new Aura starts on the next screen use.
-            Installer.installAndWait(c, Collections.singletonList(apk), c.getPackageName(), 15);
+            // This process ends when Android replaces it; the new Aura starts on the next screen use. It must not take
+            // this for an update the person asked for, which installs the improvements and restarts at once.
+            SystemUpgrade.setRanVersion(c, update.versionName);
+            try {
+                Installer.installAndWait(c, Collections.singletonList(apk), c.getPackageName(), 15);
+            } finally {
+                SystemUpgrade.setRanVersion(c, mine.versionName); // Still here: it was not installed.
+            }
         } catch (Exception e) {
             Log.i(TAG, "no night update: " + e);
         } finally {

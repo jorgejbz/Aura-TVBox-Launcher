@@ -10,6 +10,7 @@ Convierte una TV Box Android genérica en un equipo limpio, honesto y minimalist
 | Caja (chip real) | Lo que decía | Lo que era en realidad | Qué traía | Historial |
 |---|---|---|---|---|
 | HiSilicon Hi3798MV300H | Android 11.1, 4 GB de RAM, 32 GB | **Android 9**, 1 GB, 3,2 GB para apps | Proxy residencial, puerta trasera root e instaladores ocultos | `docs/01`–`03` |
+| HiSilicon Hi3798MV300 (control con micrófono) | Amlogic, Android 15 | **Android 9**, 1 GB, 1,9 GB para apps | Instaladores ocultos y conexión que puede bloquear la caja | `docs/06` |
 | Rockchip RK3228A | Android 11.1, 4 GB de RAM, 32 GB | **Android 7.1**, 1 GB, 5,4 GB para apps | Proxy residencial, servicio root en la red e instaladores | `docs/04` |
 
 ![Pantalla de inicio de Aura](docs/capturas/aura-inicio.png)

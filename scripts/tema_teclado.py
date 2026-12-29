@@ -3,10 +3,11 @@
 Its look lives in compiled 9-patch PNGs, not in colours. Key backgrounds are redrawn as flat
 rounded rectangles (Aura greys, lavender when pressed) inside the area the stock key covered,
 with the corners kept outside the stretchable bands; the rest are recoloured. The 9-patch chunks
-(npTc, npLb, npOl) are copied back verbatim so everything still stretches the same way. Every other entry (classes.dex, lib/, resources.arsc) is copied byte for byte.
+(npTc, npLb, npOl) are copied back verbatim so everything still stretches the same way. Every other entry (classes.dex, lib/) is copied byte for byte.
+It is also made silent: the stock keyboard clicks on big screens (config_default_sound_enabled, in resources.arsc).
 Mounted over the original from /system/etc/aura/bind/ by preinstall.sh, like patch_settings.py.
 
-Usage: python -I tema_teclado.py <LatinIME.apk> <out.apk>   then zipalign -f -p 4 <out.apk> <aligned.apk>
+Usage: python -I tema_teclado.py [--solo-sonido] <LatinIME.apk> <out.apk>   (--solo-sonido: already restyled) then zipalign -f -p 4 <out.apk> <aligned.apk>
 """
 import colorsys
 import io
@@ -164,12 +165,67 @@ TARGET = re.compile(r'res/drawable-[a-z]+-v4/(btn_keyboard_key_.*|keyboard_backg
                     r'keyboard_popup_panel_background_.*|keyboard_key_feedback_.*|btn_suggestion_pressed)\.9\.png$')
 
 
-def main(src, dst):
+def pool(b, p):
+    """The strings of a ResStringPool chunk."""
+    count, _, flags, start = struct.unpack_from('<4I', b, p + 8)
+    out = []
+    for i in range(count):
+        q = p + start + struct.unpack_from('<I', b, p + 28 + 4 * i)[0]
+        if flags & 0x100:  # UTF-8: length in characters, then in bytes
+            q += 2 if b[q] & 0x80 else 1
+            size = b[q]
+            q += 1
+            if size & 0x80:
+                size = (size & 0x7F) << 8 | b[q]
+                q += 1
+            out.append(b[q:q + size].decode('utf-8', 'replace'))
+        else:
+            size, = struct.unpack_from('<H', b, q)
+            out.append(b[q + 2:q + 2 + 2 * size].decode('utf-16-le', 'replace'))
+    return out
+
+
+def silence(arsc, name='config_default_sound_enabled'):
+    """That bool, false for every screen size. Returns (bytes, how many were true, how many there are)."""
+    b = bytearray(arsc)
+    changed = seen = 0
+    p = struct.unpack_from('<H', b, 2)[0]
+    while p < len(b):
+        kind, head, size = struct.unpack_from('<HHI', b, p)
+        if kind == 0x0200:  # package
+            keys = pool(b, p + struct.unpack_from('<I', b, p + 276)[0])
+            q = p + head
+            while q < p + size:
+                k, h, sz = struct.unpack_from('<HHI', b, q)
+                if k == 0x0201:  # one type in one configuration
+                    count, start = struct.unpack_from('<II', b, q + 12)
+                    for i in range(count):
+                        off, = struct.unpack_from('<I', b, q + h + 4 * i)
+                        if off == 0xFFFFFFFF:
+                            continue
+                        e = q + start + off
+                        esize, flags, key = struct.unpack_from('<HHI', b, e)
+                        if flags & 1 or keys[key] != name or b[e + esize + 3] != 0x12:  # complex, other, not a bool
+                            continue
+                        seen += 1
+                        if struct.unpack_from('<I', b, e + esize + 4)[0]:
+                            struct.pack_into('<I', b, e + esize + 4, 0)
+                            changed += 1
+                q += sz
+        p += size
+    return bytes(b), changed, seen
+
+
+def main(src, dst, restyle=True):
     n = 0
+    seen = 0
     with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, 'w') as zout:
         for info in zin.infolist():
             data = zin.read(info)
-            if TARGET.match(info.filename):
+            if info.filename == 'resources.arsc':
+                data, changed, seen = silence(data)
+                print('key sound off in', changed, 'of', seen, 'configurations')
+            if restyle and TARGET.match(info.filename):
                 new = redraw(info.filename, data)
                 if new is None:
                     new = recolour(info.filename, Image.open(io.BytesIO(data)))
@@ -180,9 +236,12 @@ def main(src, dst):
             zi.external_attr = info.external_attr
             zout.writestr(zi, data)
     print('recoloured', n, 'images')
-    if n == 0:
+    if seen == 0:
+        sys.exit('key sound setting not found: not the expected LatinIME')
+    if restyle and n == 0:
         sys.exit('no keyboard images found: not the expected LatinIME')
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2])
+    args = [a for a in sys.argv[1:] if a != '--solo-sonido']
+    main(args[0], args[1], restyle='--solo-sonido' not in sys.argv)

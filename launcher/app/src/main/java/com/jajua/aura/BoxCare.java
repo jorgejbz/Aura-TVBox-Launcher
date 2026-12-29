@@ -41,6 +41,9 @@ final class BoxCare {
 
     private static String boxCode;
 
+    /** Serials that every box of a model shares, so they identify none (the same list as $malos in preparar.ps1). */
+    private static final String GENERIC_SERIAL = "^(|0+|unknown|0?123456789(0|abcdef|0abcdef)?)$";
+
     /**
      * The box's code, the same one preparar.ps1 gives it (logs/cajas/<ID>): chip + the first 8 hex of
      * sha256("source:value") of the first good serial (processor, Android, Wi-Fi MAC, Ethernet MAC).
@@ -75,7 +78,7 @@ final class BoxCare {
                 {"eth", readLine("/sys/class/net/eth0/address")}};
         for (String[] s : sources) {
             String v = s[1] == null ? "" : s[1].trim().toLowerCase(java.util.Locale.ROOT);
-            if (v.matches("^(|0+|unknown|0123456789abcdef|1234567890abcdef)$") || v.contains("no such")
+            if (v.matches(GENERIC_SERIAL) || v.contains("no such")
                     || v.contains("not found") || v.equals("02:00:00:00:00:00")) continue;
             try {
                 byte[] h = java.security.MessageDigest.getInstance("SHA-256")

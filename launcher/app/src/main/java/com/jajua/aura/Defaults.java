@@ -45,6 +45,12 @@ final class Defaults {
         return v == null ? null : v.trim();
     }
 
+    /** remote=voz: the remote with a microphone; null when not said (see {@link RemoteModel}). */
+    static String remote() {
+        String v = props().getProperty("remote");
+        return v == null ? null : v.trim();
+    }
+
     static Map<Integer, String> keys() {
         Map<Integer, String> out = new LinkedHashMap<>();
         for (String name : props().stringPropertyNames()) {

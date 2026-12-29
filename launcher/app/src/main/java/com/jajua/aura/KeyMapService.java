@@ -24,6 +24,7 @@ public final class KeyMapService extends AccessibilityService {
     private final Handler main = new Handler(Looper.getMainLooper());
     /** The chip's temperature, also while another app (a video) is in front. */
     private HeatGuard.Watcher heat;
+    private RemotePairing pairing;
 
     /**
      * True while this service is connected in Aura's process. When Aura's process is killed (low memory, a tool),
@@ -36,6 +37,7 @@ public final class KeyMapService extends AccessibilityService {
     protected void onServiceConnected() {
         super.onServiceConnected();
         alive = true;
+        Animations.calm(this);
         if (heat == null) {
             heat = new HeatGuard.Watcher(this, (android.view.WindowManager) getSystemService(WINDOW_SERVICE));
             heat.start();
@@ -47,16 +49,40 @@ public final class KeyMapService extends AccessibilityService {
         alive = false;
         if (heat != null) heat.stop();
         heat = null;
+        if (pairing != null) pairing.close();
+        pairing = null;
         super.onDestroy();
     }
 
     @Override
     protected boolean onKeyEvent(KeyEvent event) {
         int code = event.getKeyCode();
-        if (code == MouseMode.KEYCODE_SWITCH) {
+        if (code == MouseMode.KEYCODE_SWITCH && !RemoteModel.isVoice()) { // On the HiSilicon, 288 is FAVORITES.
             // The firmware switches the mode itself; keep the key from the app in front (its notices are in
             // English) and give Aura's notice and an immediate pointer change once the switch has happened.
             if (event.getAction() == KeyEvent.ACTION_UP) main.postDelayed(() -> MouseMode.afterSwitch(this), 150);
+            return true;
+        }
+        if (pairing != null && pairing.isShown()) {
+            pairing.onKey(event);
+            return true;
+        }
+        if (code == RemotePairing.KEY && RemoteModel.isVoice()) {
+            // By Bluetooth: the microphone. By infrared: the microphone or the mouse, not linked yet.
+            if (RemotePairing.isRemote(event.getDevice())) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) show(VoiceActivity.class);
+                return true;
+            }
+            if (event.getAction() == KeyEvent.ACTION_UP) {
+                main.post(() -> {
+                    if (pairing == null) pairing = new RemotePairing(this);
+                    pairing.show();
+                });
+            }
+            return true;
+        }
+        if (code == RemoteModel.GEAR && RemoteModel.isVoice()) {
+            if (event.getAction() == KeyEvent.ACTION_UP) show(SettingsPanel.class);
             return true;
         }
         if (KeyMap.isReserved(code)) return false;
@@ -71,6 +97,16 @@ public final class KeyMapService extends AccessibilityService {
         if (pkg == null) return false;
         if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) launch(pkg);
         return true;
+    }
+
+    /** One of Aura's own screens, over whatever is in front. */
+    private void show(Class<?> screen) {
+        try {
+            startActivity(new Intent(this, screen).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        } catch (RuntimeException ignored) {
+            // Nothing to show.
+        }
     }
 
     private void launch(String pkg) {

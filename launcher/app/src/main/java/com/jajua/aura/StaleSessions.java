@@ -90,8 +90,12 @@ final class StaleSessions {
      * Runs a shell command through this box's own adbd (127.0.0.1), so "su 0 …" works; opens ADB for those seconds
      * if it was closed and closes it again. Returns the output, or null when adbd could not be reached (for example
      * while a PC is connected: these firmwares serve one adb connection at a time). Worker thread.
+     *
+     * The Hi3798MV300 box has no su; there adbd's own user may do all of this (tried on it: hidisp, trim-caches,
+     * setprop), so "su 0 " is left out.
      */
     static String runCommand(Context c, String command) {
+        if (!hasSu()) command = command.replace("su 0 ", "");
         boolean[] opened = {false};
         try {
             int port = adbPort(c, opened);
@@ -116,6 +120,13 @@ final class StaleSessions {
         } finally {
             if (opened[0]) SystemInfo.setAdbNetwork(c, false);
         }
+    }
+
+    private static boolean hasSu() {
+        for (String dir : new String[] {"/system/xbin/", "/system/bin/", "/vendor/bin/", "/sbin/"}) {
+            if (new java.io.File(dir + "su").exists()) return true;
+        }
+        return false;
     }
 
     /**

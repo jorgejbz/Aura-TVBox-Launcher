@@ -26,9 +26,16 @@ public final class ResolutionActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Hdmi.choosing = true;
         panel = SidePanel.show(this, getString(R.string.res_title));
         panel.setSubtitle(getString(R.string.res_reading));
         load();
+    }
+
+    @Override
+    protected void onDestroy() {
+        Hdmi.choosing = false;
+        super.onDestroy();
     }
 
     @Override

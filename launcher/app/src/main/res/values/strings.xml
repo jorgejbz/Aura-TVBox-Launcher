@@ -19,6 +19,7 @@
     <string name="keys_tutorial">¿Cómo funciona? (tutorial)</string>
     <string name="keys_tutorial_title">Programa los botones de tu control</string>
     <string name="keys_tutorial_text">Puedes hacer que un botón del control abra directo tu app favorita, desde cualquier pantalla.\n\nTe recomendamos usar los botones YTB, PVD, GOG y DIN (marcados en la foto): vienen con nombres de apps por defecto, pero puedes programarlos para que abran tus apps favoritas.\n\n1. Elige «Asignar un botón…».\n2. Presiona en el control el botón que quieres usar.\n3. Elige la app que abrirá ese botón.\n\nListo: al presionarlo se abrirá esa app. Para quitarlo, elígelo en la lista de Botones y selecciona «Quitar asignación».</string>
+    <string name="keys_tutorial_text_voice">Puedes hacer que un botón del control abra directo tu app favorita, desde cualquier pantalla.\n\nTe recomendamos usar los botones YouTube, Netflix, Prime Video y Google Play, los cuatro de abajo (marcados en la foto): vienen con nombres de apps por defecto, pero puedes programarlos para que abran tus apps favoritas.\n\n1. Elige «Asignar un botón…».\n2. Presiona en el control el botón que quieres usar.\n3. Elige la app que abrirá ese botón.\n\nListo: al presionarlo se abrirá esa app. Para quitarlo, elígelo en la lista de Botones y selecciona «Quitar asignación».</string>
     <string name="keys_tutorial_go">Asignar un botón</string>
     <string name="keys_assign">Asignar un botón…</string>
     <string name="keys_enable">Activar el servicio (Ajustes › Accesibilidad)</string>
@@ -166,6 +167,8 @@ No apagues la TV Box.</string>
     <string name="sp_time">Fecha y hora</string>
     <string name="sp_language">Idioma</string>
     <string name="sp_keyboard">Teclado</string>
+    <string name="sp_captions">Subtítulos</string>
+    <string name="sp_captions_sub">Activarlos, tamaño, idioma y estilo</string>
     <string name="sp_accessibility">Accesibilidad</string>
     <string name="sp_accessibility_sub">Subtítulos, texto a voz y botones del control</string>
     <string name="sp_restart">Reiniciar</string>
@@ -345,9 +348,9 @@ No apagues la TV Box.</string>
 
     <!-- 1.5: heat (HeatGuard). -->
     <string name="heat_banner_title">Tu TV Box está caliente (%1$d °C)</string>
-    <string name="heat_banner_text">Si sigue subiendo, se reiniciará sola para protegerse. Pausa unos minutos o ponla en un lugar más ventilado.</string>
+    <string name="heat_banner_text">Si un canal no carga, no lo dejes así: cambia de canal o regresa al inicio. Si sigue subiendo, se reiniciará sola para protegerse: pausa unos minutos o ponla en un lugar más ventilado.</string>
     <string name="heat_banner_urgent_title">¡Muy caliente! (%1$d °C)</string>
-    <string name="heat_banner_urgent_text">Está a punto de reiniciarse para protegerse. Pausa lo que estás viendo y deja que se enfríe unos minutos.</string>
+    <string name="heat_banner_urgent_text">Está a punto de reiniciarse para protegerse. Regresa al inicio con la casita y deja que se enfríe unos minutos.</string>
     <string name="heat_reset_title">Tu TV Box se reinició por calor</string>
     <string name="heat_reset_text">Llegó a %1$d °C y se reinició sola para protegerse. Si se calienta seguido, puede llegar a dañarse la información guardada en la caja.\n\nPara que no vuelva a pasar: ponla en un lugar ventilado, sin taparla ni encerrarla, lejos del módem y de la TV. Si ves películas largas, ayuda ponerla de lado o sobre algo que deje pasar el aire por debajo.</string>
     <string name="info_temp">Temperatura</string>

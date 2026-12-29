@@ -33,6 +33,7 @@ final class HeatGuard {
     private static final String TAG = "AuraCalor";
     private static final String[] SENSORS = {
             "/sys/devices/11150000.tsadc/temp0_input",       // Rockchip RK322x (°C)
+            "/proc/msp/pm_cpu",                               // HiSilicon: "Tsensor: temperature = 86 degree"
             "/sys/class/thermal/thermal_zone0/temp",          // most chips (m°C)
             "/sys/class/hwmon/hwmon0/temp1_input",
             "/sys/devices/virtual/thermal/thermal_zone0/temp"};
@@ -77,7 +78,9 @@ final class HeatGuard {
     private static int read(String path) {
         try (BufferedReader r = new BufferedReader(new FileReader(path))) {
             String line = r.readLine();
+            while (line != null && path.startsWith("/proc/msp/") && !line.contains("temperature =")) line = r.readLine();
             if (line == null) return -1;
+            if (path.startsWith("/proc/msp/")) line = line.replaceAll(".*temperature = (\\d+).*", "$1");
             int v = Integer.parseInt(line.trim());
             if (v > 1000) v = Math.round(v / 1000f);
             return v > 0 && v < 200 ? v : -1;

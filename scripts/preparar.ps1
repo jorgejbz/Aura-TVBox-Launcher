@@ -119,7 +119,20 @@ function Esperar-Arranque([int] $minutos = 10, [switch] $ConApps) {
 function Reiniciar { Cambio 'Reiniciar la caja' { Sh 'sync' | Out-Null; adb -s $script:S reboot 2>&1 | Out-Null; Esperar-Arranque } }
 function Paquetes3 { @(adb -s $script:S shell pm list packages -3 2>$null | ForEach-Object { ($_ -replace '^package:', '').Trim() } | Where-Object { $_ }) }
 function Todos { @(adb -s $script:S shell pm list packages 2>$null | ForEach-Object { ($_ -replace '^package:', '').Trim() } | Where-Object { $_ }) }
-function Remount { adb -s $script:S remount 2>&1 | Out-Null }
+function Remount {
+    # Rockchip: /system aparte, sólo sirve adb remount. HiSilicon (system-as-root): adb remount falla y hay que poner los
+    # dispositivos de bloque en escritura y remontar / y /vendor a mano.
+    if (Sh "grep ' /system ' /proc/mounts") { adb -s $script:S remount 2>&1 | Out-Null; return }
+    foreach ($m in @('/', 'system'), @('/vendor', 'vendor')) {
+        if (Sh "grep ' $($m[0]) ext4 rw' /proc/mounts") { continue }
+        Sh "blockdev --setrw `$(ls /dev/block/by-name/$($m[1]) /dev/block/platform/*/by-name/$($m[1]) 2>/dev/null | head -n 1); mount -o remount,rw $($m[0])" | Out-Null
+        if (-not (Sh "grep ' $($m[0]) ext4 rw' /proc/mounts")) { Fallar "No pude montar $($m[0]) en escritura." }
+    }
+}
+# Dónde preinstala cada firmware y con qué guion (por defecto, como las Rockchip).
+function Guion-Preinstall { if ($script:Perfil.GuionPreinstall) { $script:Perfil.GuionPreinstall } else { '/system/bin/preinstall.sh' } }
+function Guion-Local { Join-Path $PSScriptRoot $(if ($script:Perfil.GuionLocal) { $script:Perfil.GuionLocal } else { 'preinstall.sh' }) }
+function Carpetas-Preinstall { if ($script:Perfil.Preinstall) { @($script:Perfil.Preinstall) } else { @('/system/preinstall') } }
 # Nombres de paquete de los APK de una carpeta (sueltos o divididos en subcarpetas con base.apk).
 function Paquetes-De-Apks($dir) {
     if (-not $dir -or -not (Test-Path $dir)) { return @() }
@@ -136,7 +149,7 @@ function Obtener-Id {
     $chip = ($chip -split '\s+')[-1]
     if (-not $chip) { $chip = Sh 'getprop ro.board.platform' }
     $chip = ($chip -replace '[^A-Za-z0-9]', '').ToUpper(); if (-not $chip) { $chip = 'TVBOX' }
-    $malos = '^(|0+|unknown|0123456789abcdef|1234567890abcdef)$'
+    $malos = '^(|0+|unknown|0?123456789(0|abcdef|0abcdef)?)$'   # series genéricas: iguales en todas las cajas
     $fuentes = @(
         @('cpu', ((Sh "grep -m1 -i '^Serial' /proc/cpuinfo") -replace '^.*:\s*', '')),
         @('android', (Sh 'getprop ro.serialno')),
@@ -388,8 +401,8 @@ function Etapa-limpieza {
     }
     if ($Perf.ReemplazarPreinstall) {
         Cambio 'Reemplazar preinstall.sh del firmware (conserva su etiqueta SELinux)' {
-            adb -s $script:S push (Join-Path $PSScriptRoot 'preinstall.sh') /data/local/tmp/preinstall.sh 2>&1 | Out-Null; Remount
-            Sh 'cat /data/local/tmp/preinstall.sh > /system/bin/preinstall.sh; touch /data/local/symbol_thirdpart_apks_installed; rm /data/local/tmp/preinstall.sh; sync' | Out-Null
+            adb -s $script:S push (Guion-Local) /data/local/tmp/preinstall.sh 2>&1 | Out-Null; Remount
+            Sh "cat /data/local/tmp/preinstall.sh > $(Guion-Preinstall); touch /data/local/symbol_thirdpart_apks_installed; rm /data/local/tmp/preinstall.sh; sync" | Out-Null
         }
     }
     Cambio 'Borrar restos y la cola de instalación' { Sh ("rm -rf " + ($Perf.BorrarDatos -join ' ')) | Out-Null }
@@ -444,6 +457,15 @@ function Menu-1080($tmp) {
     }
 }
 
+function Tecla-Puesta($mapa, $codigo, $tecla) { [bool](Sh "grep -E '^key[[:space:]]+$codigo[[:space:]]+$tecla[[:space:]]*`$' $mapa") }
+
+# Imagen de encendido (antes de Android): cabecera + JPG al principio de la partición (logo_hisilicon.py).
+function Logo-Puesto($particion) {
+    $f = Join-Path $PSScriptRoot $script:Perfil.Logo
+    $md5 = (Get-FileHash $f -Algorithm MD5).Hash.ToLower()
+    [bool]((Sh "head -c $((Get-Item $f).Length) /dev/block/by-name/$particion | md5sum") -match $md5)
+}
+
 function Etapa-falsificaciones {
     $Perf = $script:Perfil
     $tmp = Join-Path $env:TEMP 'aura-preparar'; New-Item -ItemType Directory -Force $tmp | Out-Null
@@ -462,6 +484,47 @@ function Etapa-falsificaciones {
     foreach ($k in $Perf.BuildProp.Keys) {
         $v = $Perf.BuildProp[$k]
         if ((Sh "grep '^$k=' /system/build.prop") -ne "$k=$v") { Cambio "build.prop: $k=$v" { Remount; Sh "sed -i 's#^$k=.*#$k=$v#' /system/build.prop; sync" | Out-Null } }
+    }
+    foreach ($k in $Perf.BuildPropVendor.Keys) {
+        $v = $Perf.BuildPropVendor[$k]
+        if ((Sh "grep '^$k=' /vendor/build.prop") -ne "$k=$v") { Cambio "vendor/build.prop: $k=$v" { Remount; Sh "sed -i 's#^$k=.*#$k=$v#' /vendor/build.prop; sync" | Out-Null } }
+    }
+    # Datos que lee Ajustes, en una partición que no se borra al formatear.
+    foreach ($k in $Perf.Archivos.Keys) {
+        $v = $Perf.Archivos[$k]
+        if ((Sh "cat $k 2>/dev/null") -ne $v) { Cambio "$k = $v" { Sh "echo '$v' > $k; chown system:system $k; chmod 644 $k; sync" | Out-Null } }
+    }
+    foreach ($h in $Perf.Hosts) {
+        if (-not (Sh "grep -F '$h' /system/etc/hosts")) { Cambio "hosts: $h" { Remount; Sh "echo '$h' >> /system/etc/hosts; sync" | Out-Null } }
+    }
+    # Servicios de fábrica que no sirven: init no los arranca.
+    foreach ($rc in $Perf.ServiciosApagados.Keys) {
+        $n = $Perf.ServiciosApagados[$rc]
+        if (-not (Sh "grep -A1 '^service $n ' $rc | grep disabled")) { Cambio "apagar el servicio $n" { Remount; Sh "sed -i '/^service $n /a\    disabled' $rc; sync" | Out-Null } }
+    }
+    # Botones del control: qué tecla de Android manda cada código del mapa de teclas del firmware.
+    foreach ($mapa in $Perf.Teclas.Keys) {
+        if ((Sh "[ -f $mapa ] && echo si") -ne 'si') {
+            Cambio "crear $mapa" { Remount; Sh "cp /system/usr/keylayout/Generic.kl $mapa; chown root:root $mapa; chmod 644 $mapa; chcon u:object_r:system_file:s0 $mapa; sync" | Out-Null }
+        }
+        foreach ($k in $Perf.Teclas[$mapa].Keys) {
+            $v = $Perf.Teclas[$mapa][$k]
+            if (-not (Tecla-Puesta $mapa $k $v)) {
+                Cambio "tecla $k = $v" { Remount; Sh "sed -E 's/^key[[:space:]]+$k[[:space:]].*/key $k   $v/' $mapa > /data/local/tmp/teclas.kl && cat /data/local/tmp/teclas.kl > $mapa; rm -f /data/local/tmp/teclas.kl; grep -qE '^key[[:space:]]+$k[[:space:]]' $mapa || echo 'key $k   $v' >> $mapa; sync" | Out-Null }
+            }
+        }
+    }
+    if ($Perf.Logo) {
+        foreach ($p in 'logo', 'logobak') {
+            if (Logo-Puesto $p) { continue }
+            # Sólo sobre una partición con el formato conocido: ### LOGO_TABLE.
+            if ((Sh "head -c 18 /dev/block/by-name/$p | tr -d '\000' | grep -c LOGO_TABLE") -ne '1') { Aviso "${p}: formato de logo desconocido; se deja la imagen de fábrica."; continue }
+            Cambio "imagen de encendido de Aura ($p)" {
+                adb -s $script:S push (Join-Path $PSScriptRoot $Perf.Logo) /data/local/tmp/logo.img | Out-Null
+                Sh "B=`$(readlink -f /dev/block/by-name/$p); blockdev --setrw `$B; dd if=/data/local/tmp/logo.img of=`$B bs=4096; sync; rm -f /data/local/tmp/logo.img" | Out-Null
+                if (-not (Logo-Puesto $p)) { throw "la imagen de encendido no quedó bien escrita en $p" }
+            }
+        }
     }
     if ($Perf.Ajustes) {
         $script:Bind = Join-Path $root "apks\bind-$($Perf.Archivo)"
@@ -501,7 +564,9 @@ function Etapa-fabrica {
     if ($Perf.Overscan) { $a.Overscan = $Perf.Overscan }
     if ($Perf.Ajustes) { $a.Bind = Join-Path $root "apks\bind-$($Perf.Archivo)" }
     if ($Perf.ParcheAudio) { $a.ParcheAudio = $true }
-    Confirmar "fabrica.ps1 va a escribir en /system: Aura, las apps de $script:Apks (borra /system/preinstall), animación, ajustes y parches."
+    $a.Preinstall = Carpetas-Preinstall; $a.GuionPreinstall = Guion-Preinstall; $a.GuionLocal = Guion-Local
+    if ($script:Perfil.Defaults) { $a.Defaults = Join-Path $PSScriptRoot $script:Perfil.Defaults }
+    Confirmar "fabrica.ps1 va a escribir en /system: Aura, las apps de $script:Apks (borra $((Carpetas-Preinstall) -join ', ')), animación, ajustes y parches."
     Cambio 'fabrica.ps1' {
         try { & (Join-Path $PSScriptRoot 'fabrica.ps1') @a | Where-Object { "$_" -notmatch 'file pushed' } | ForEach-Object { Write-Host "    $_" } }
         catch { Fallar "fabrica.ps1 falló: $_" }
@@ -537,7 +602,7 @@ function Etapa-verificacion {
 # /system ya está hecha. Devuelve '' si está hecha o el motivo por el que hay que hacerla.
 function Falta-En-Caja($e) {
     $Perf = $script:Perfil
-    $nuestro = [int]("0" + (Sh "grep -c 'Reinstalls the user' /system/bin/preinstall.sh 2>/dev/null"))
+    $nuestro = [int]("0" + (Sh "grep -c 'Reinstalls the user' $(Guion-Preinstall) 2>/dev/null"))
     switch ($e) {
         'limpieza' {
             $todos = Todos
@@ -551,6 +616,12 @@ function Falta-En-Caja($e) {
             if ($Perf.Javacore -and -not (Almacenamiento-Real)) { return 'el almacenamiento sigue falsificado' }
             if ($Perf.Resolucion1080 -and (Sh 'cat /sys/class/graphics/fb0/virtual_size') -notmatch '^1920,') { return 'el menú no está en 1080p' }
             foreach ($k in $Perf.BuildProp.Keys) { if ((Sh "grep '^$k=' /system/build.prop") -ne "$k=$($Perf.BuildProp[$k])") { return "build.prop: falta $k" } }
+            foreach ($k in $Perf.BuildPropVendor.Keys) { if ((Sh "grep '^$k=' /vendor/build.prop") -ne "$k=$($Perf.BuildPropVendor[$k])") { return "vendor/build.prop: falta $k" } }
+            foreach ($k in $Perf.Archivos.Keys) { if ((Sh "cat $k 2>/dev/null") -ne $Perf.Archivos[$k]) { return "falta $k" } }
+            foreach ($h in $Perf.Hosts) { if (-not (Sh "grep -F '$h' /system/etc/hosts")) { return "hosts: falta $h" } }
+            foreach ($rc in $Perf.ServiciosApagados.Keys) { if (-not (Sh "grep -A1 '^service $($Perf.ServiciosApagados[$rc]) ' $rc | grep disabled")) { return "falta apagar $($Perf.ServiciosApagados[$rc])" } }
+            foreach ($m in $Perf.Teclas.Keys) { foreach ($k in $Perf.Teclas[$m].Keys) { if (-not (Tecla-Puesta $m $k $Perf.Teclas[$m][$k])) { return "falta la tecla $k" } } }
+            if ($Perf.Logo) { foreach ($p in 'logo', 'logobak') { if (-not (Logo-Puesto $p)) { return "la imagen de encendido ($p) no es la de Aura" } } }
             if ($Perf.Ajustes -and [int]("0" + (Sh 'ls /system/etc/aura/bind 2>/dev/null | grep -c Settings')) -lt 2) { return 'faltan los Ajustes parcheados' }
         }
         'fabrica' {
@@ -560,9 +631,9 @@ function Falta-En-Caja($e) {
             if (-not $nuestro) { return 'falta el preinstall.sh propio' }
             $dir = Carpeta-Apps $Perf
             if (Test-Path $dir) {
-                $hay = @((Sh 'ls /system/preinstall') -split '\s+' | Where-Object { $_ })
+                $hay = @((Sh "ls $((Carpetas-Preinstall) -join ' ')") -split '\s+' | Where-Object { $_ })
                 $faltan = @(Get-ChildItem $dir | Where-Object { $hay -notcontains $_.Name } | ForEach-Object { $_.Name })
-                if ($faltan) { return "faltan en /system/preinstall: $($faltan -join ', ')" }
+                if ($faltan) { return "faltan en la preinstalación: $($faltan -join ', ')" }
             }
         }
         default { return 'no se puede detectar' }

@@ -5,7 +5,7 @@ param(
     [Parameter(Mandatory)] [string] $Serial,
     # Particiones a copiar si existen (los nombres cambian entre fabricantes).
     [string[]] $Particiones = @('boot', 'recovery', 'recoverybak', 'system', 'vendor', 'odm', 'product',
-        'misc', 'bootargs', 'bootargsbak', 'dtb', 'dtbo', 'vbmeta', 'private', 'deviceinfo', 'baseparam', 'pqparam', 'logo',
+        'misc', 'bootargs', 'bootargsbak', 'dtb', 'dtbo', 'vbmeta', 'private', 'deviceinfo', 'baseparam', 'pqparam', 'logo', 'logobak',
         # Rockchip
         'uboot', 'trust', 'baseparamer', 'resource', 'kernel', 'backup', 'metadata')
 )

@@ -28,7 +28,8 @@ PREINSTALL_OLD = ['93f66a7af2d2d11fe4bb03d17cae9863', '1933ee6ef0a4157985fd48a29
                   '037bfb89c40401d8fad877d4b01b8d9e']  # same, comments only
 TVSETTINGS_OLD = ['b2b8a7c5674dab474a61e72b5358cb5a']          # patch_settings.py copy, no theme
 LATINIME_OLD = ['20233f48e01ec8b60b98b2ff87ea8686',            # stock LatinIME (no bind yet)
-                '2aa127bfeb6e1beefb532c25ae1450f3']            # first recoloured test
+                '2aa127bfeb6e1beefb532c25ae1450f3',            # first recoloured test
+                'b6cd92a036933bda60e7c3828643bb9a']            # 2026-11-27 theme, key clicks on
 RESOURCE_OLD = ['580853bf6c70466888520aae26712a1e',            # stock resource partition (720p logos)
                 'c1bc387dcfdf240be0bbe158242ad323']            # same, from a batch whose DTB timing0 is 720p (box 5)
 

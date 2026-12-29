@@ -40,9 +40,12 @@ import java.util.concurrent.Executors;
 
 public final class HomeActivity extends Activity implements Card.Listener {
     /** File managers in order of preference; the first one installed backs the "Archivos" tile. */
-    private static final String[] FILE_MANAGERS = {
+    static final String[] FILE_MANAGERS = {
             "ru.zdevs.zarchiver", "com.lonelycatgames.Xplore",
             "com.ghisler.android.TotalCommander", "com.alphainventor.filemanager"};
+
+    /** Open one of the tiles handled inside Aura: "tile:info" or "tile:keys" (VoiceActivity). */
+    static final String EXTRA_TILE = "tile";
 
     // Card sizes on the 960 x 540 design canvas.
     private static final float FAV_W = 196, FAV_H = 110, FAV_GAP = 20;
@@ -592,6 +595,12 @@ public final class HomeActivity extends Activity implements Card.Listener {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        String tile = intent.getStringExtra(EXTRA_TILE);
+        if (tile != null) { // Asked for by voice.
+            if (dialog != null && dialog.isShowing()) dialog.dismiss();
+            main.postDelayed(() -> openTile(tile), 300);
+            return;
+        }
         // Home pressed while already home: dismiss menus and go back to the top.
         // Coming back from another app keeps the last focused card instead.
         if (dialog != null && dialog.isShowing()) dialog.dismiss();
@@ -1537,8 +1546,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
 
     @Override
     public void onCardClicked(Card card) {
-        if (card.entry.key.equals("tile:info")) showSystemInfo();
-        else if (card.entry.key.equals("tile:keys")) showKeyMap();
+        if (card.entry.key.equals("tile:info") || card.entry.key.equals("tile:keys")) openTile(card.entry.key);
         else if (card.entry.key.equals("tile:update")) startActivity(new Intent(this, XupersActivity.class));
         else if (preparing() && card.entry.isApp()) {
             final Entry e = card.entry;
@@ -1547,6 +1555,12 @@ public final class HomeActivity extends Activity implements Card.Listener {
     }
 
     // ---------------------------------------------------------------- remote buttons
+
+    private void openTile(String key) {
+        if (isFinishing()) return;
+        if (key.equals("tile:info")) showSystemInfo();
+        else if (key.equals("tile:keys")) showKeyMap();
+    }
 
     private void showKeyMap() {
         final List<CharSequence> labels = new ArrayList<>();
@@ -1582,11 +1596,14 @@ public final class HomeActivity extends Activity implements Card.Listener {
         int pad = Ui.u(22);
         row.setPadding(pad, Ui.u(6), pad, 0);
 
-        // The photo, with an amber outline over the YTB / PVD / GOG / DIN row (measured on remote_photo.jpg).
-        final int photoH = Ui.u(300), photoW = Math.round(photoH * 408f / 1160f);
+        // The photo, with an amber outline over the app buttons: the YTB / PVD / GOG / DIN row (measured on
+        // remote_photo.jpg) or, on the voice remote, the four at the bottom.
+        final boolean voice = RemoteModel.isVoice();
+        final int photoH = Ui.u(300), photoW = Math.round(photoH * (voice ? 398f / 1400f : 408f / 1160f));
+        final float[] at = voice ? RemoteModel.VOICE_APPS : new float[] {0.10f, 0.110f, 0.90f, 0.182f};
         FrameLayout photo = new FrameLayout(this);
         android.widget.ImageView img = new android.widget.ImageView(this);
-        img.setImageResource(R.drawable.remote_photo);
+        img.setImageResource(voice ? R.drawable.remote_voz : R.drawable.remote_photo);
         img.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
         photo.addView(img, new FrameLayout.LayoutParams(photoW, photoH));
         View ring = new View(this);
@@ -1594,10 +1611,10 @@ public final class HomeActivity extends Activity implements Card.Listener {
         rd.setCornerRadius(Ui.uf(8));
         rd.setStroke(Math.max(2, Ui.u(2.5f)), 0xFFFFB74D);
         ring.setBackground(rd);
-        FrameLayout.LayoutParams rlp = new FrameLayout.LayoutParams(Math.round(photoW * 0.80f),
-                Math.round(photoH * 0.072f));
-        rlp.leftMargin = Math.round(photoW * 0.10f);
-        rlp.topMargin = Math.round(photoH * 0.110f);
+        FrameLayout.LayoutParams rlp = new FrameLayout.LayoutParams(Math.round(photoW * (at[2] - at[0])),
+                Math.round(photoH * (at[3] - at[1])));
+        rlp.leftMargin = Math.round(photoW * at[0]);
+        rlp.topMargin = Math.round(photoH * at[1]);
         photo.addView(ring, rlp);
         // A slow pulse draws the eye to those buttons without getting in the way.
         android.animation.ObjectAnimator pulse = android.animation.ObjectAnimator.ofFloat(ring, "alpha", 1f, 0.25f);
@@ -1618,7 +1635,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
         steps.setSingleLine(false);
         steps.setEllipsize(null);
         steps.setLineSpacing(Ui.uf(3), 1f);
-        steps.setText(R.string.keys_tutorial_text);
+        steps.setText(voice ? R.string.keys_tutorial_text_voice : R.string.keys_tutorial_text);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, -2, 1f);
         slp.leftMargin = Ui.u(22);
         row.addView(steps, slp);
@@ -1801,6 +1818,7 @@ public final class HomeActivity extends Activity implements Card.Listener {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) Animations.keepOurs();
         if (hasFocus && status != null) updateStatus();
         if (hasFocus) showNoticeIfHome();
     }

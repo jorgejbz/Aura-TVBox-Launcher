@@ -55,6 +55,17 @@
         android:name="android.permission.SET_TIME_ZONE"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- To know when the voice remote is being linked (RemotePairing). -->
+    <!-- The voice remote's microphone (VoiceActivity); used only while its box is on screen. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <!-- The app that links the voice remote switches itself off after the first link (RemotePairing). -->
+    <uses-permission
+        android:name="android.permission.CHANGE_COMPONENT_ENABLED_STATE"
+        tools:ignore="ProtectedPermissions" />
+
     <!-- Android 11+ package visibility: a launcher must see every launchable app. -->
     <queries>
         <intent>
@@ -205,6 +216,14 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:label="@string/sp_title"
+            android:theme="@style/Theme.Aura.Transparent" />
+
+        <!-- The voice remote's microphone button (VoiceCommands). -->
+        <activity
+            android:name=".VoiceActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection"
+            android:excludeFromRecents="true"
+            android:exported="false"
             android:theme="@style/Theme.Aura.Transparent" />
 
         <!-- «Revisión de apps» (home tile): each Xuper against the release, and new apps (XupersActivity). -->

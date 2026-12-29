@@ -128,7 +128,8 @@ final class SystemInfo {
         if (hardware.matches(".*\\d.*")) return hardware;
         String maker = prop("ro.product.chipset");
         String product = prop("ro.build.product");
-        String s = (maker + " " + product).trim();
+        // The Hi3798MV300 names itself in both.
+        String s = maker.equals(product) ? maker : (maker + " " + product).trim();
         return s.isEmpty() ? Build.HARDWARE : s;
     }
 

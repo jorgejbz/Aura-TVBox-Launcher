@@ -6,7 +6,14 @@
    "descripcion": "Las pilas, el botón para enlazarlo y cómo moverte por tu TV Box.",
    "duracion": "0:55",
    "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/control-v2.mp4",
-   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/control-v2.jpg"
+   "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/control-v2.jpg",
+   "voz": {
+    "titulo": "Tu control con voz",
+    "descripcion": "Actívalo, habla para abrir tus apps y programa sus botones.",
+    "duracion": "1:18",
+    "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/control-voz.mp4",
+    "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/control-voz.jpg"
+   }
   },
   {
    "id": "xupertv",

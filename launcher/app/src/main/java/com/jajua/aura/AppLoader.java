@@ -22,9 +22,12 @@ import java.util.Map;
 
 /** Reads launchable apps from PackageManager. Runs off the main thread. */
 final class AppLoader {
-    /** System components on some firmwares whose launcher icons only duplicate the "Archivos" tile. */
-    private static final java.util.Set<String> HIDDEN = new java.util.HashSet<>(java.util.Arrays.asList(
-            "com.android.documentsui", "com.android.providers.downloads.ui"));
+    /**
+     * System components on some firmwares that are no apps for the person: they duplicate the "Archivos" tile, or
+     * (quicksettings, "Picture Mode" on the Hi3798MV300) are a leftover shortcut to the TV settings.
+     */
+    static final java.util.Set<String> HIDDEN = new java.util.HashSet<>(java.util.Arrays.asList(
+            "com.android.documentsui", "com.android.providers.downloads.ui", "com.android.tv.quicksettings"));
 
     /**
      * Cards never draw bigger than this (a 4K favourite card is about 820 px wide). Some apps ship one huge

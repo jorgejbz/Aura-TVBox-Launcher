@@ -33,6 +33,13 @@ final class KeyMap {
             case KeyEvent.KEYCODE_VOLUME_MUTE:
             case KeyEvent.KEYCODE_UNKNOWN:
                 return true;
+            // The microphone and pairing buttons, which the firmware answers itself.
+            case KeyEvent.KEYCODE_VOICE_ASSIST:
+            case KeyEvent.KEYCODE_SEARCH:
+            case KeyEvent.KEYCODE_PAIRING:
+            case RemotePairing.KEY:
+            case RemoteModel.GEAR:
+                return RemoteModel.isVoice();
             default:
                 return false;
         }
@@ -114,6 +121,8 @@ final class KeyMap {
 
     /** "PROG_RED (183)" — readable enough to tell buttons apart. */
     static String keyName(int code) {
+        String app = RemoteModel.isVoice() ? RemoteModel.voiceButton(code) : null;
+        if (app != null) return app;
         String s = KeyEvent.keyCodeToString(code);
         if (s.startsWith("KEYCODE_")) s = s.substring(8);
         return s.equals(String.valueOf(code)) ? "Botón " + code : s + " (" + code + ")";

@@ -68,6 +68,9 @@ final class Hdmi {
         }
     }
 
+    /** ResolutionActivity is open: a mode being tried is not to be put back by {@link #ensure}. */
+    static volatile boolean choosing;
+
     private Hdmi() {}
 
     /** The modes the connected TV takes, best first; empty when this box has no known way to read them. */
@@ -114,7 +117,7 @@ final class Hdmi {
             return now;
         }
         if (!hisilicon()) return null;
-        // "Formt/DispMode      :3840x2160_30/2D" or "1080P_60/2D".
+        // "Formt/DispMode      :3840x2160_30/2D", "1080P_60/2D" or "1080p60/2D".
         String disp = shell(c, "cat /proc/msp/disp1");
         Matcher x = disp == null ? null : Pattern.compile("Formt/DispMode\\s*:([^/\\s]+)").matcher(disp);
         if (x == null || !x.find()) return null;
@@ -171,6 +174,7 @@ final class Hdmi {
      * Automática's, unless someone chose the mode now outside Aura. Returns the mode set, or null if nothing changed.
      */
     static Mode ensure(Context c) {
+        if (choosing) return null;
         List<Mode> modes = modes(c);
         if (modes.isEmpty()) return null;
         Mode now = current(c, modes);
@@ -207,6 +211,7 @@ final class Hdmi {
             p.edit().putString(TV, tv).putString(SET, want.key).apply();
             return null;
         }
+        if (choosing) return null; // Opened while the modes were being read.
         Log.i(TAG, "HDMI " + (now == null ? "?" : now.label()) + " -> " + want.label());
         boolean ok = set(c, want);
         p.edit().putString(TV, tv).putString(SET, want.key).apply();
@@ -230,9 +235,12 @@ final class Hdmi {
 
     /** hidisp's numbers for the TV formats of "FormatCap" (see `hidisp -h`). */
     private static Mode hisiMode(String tok) {
-        Matcher m = Pattern.compile("(?i)(\\d{3,4})(p|i)_(\\d+)").matcher(tok);
+        // "1080P_60" (list of the TV's modes), "1080p60", "2160p60", "2160p24_smpte" (4096 wide) and "480p" (the mode now).
+        Matcher m = Pattern.compile("(?i)(\\d{3,4})(p|i)_?(\\d*)(_smpte)?").matcher(tok);
         if (m.matches()) {
-            int h = Integer.parseInt(m.group(1)), hz = Integer.parseInt(m.group(3));
+            int h = Integer.parseInt(m.group(1));
+            int hz = !m.group(3).isEmpty() ? Integer.parseInt(m.group(3)) : h == 576 ? 50 : 60;
+            if (h == 2160) return hisiMode((m.group(4) != null ? "4096" : "3840") + "X2160P" + hz);
             boolean i = m.group(2).equalsIgnoreCase("i");
             String code = null;
             if (h == 1080 && !i) code = hz == 60 ? "0" : hz == 50 ? "1" : hz == 30 ? "2" : hz == 25 ? "3" : hz == 24 ? "4" : null;

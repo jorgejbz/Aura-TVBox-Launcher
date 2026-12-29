@@ -68,8 +68,14 @@ public final class SettingsPanel extends Activity {
                 capitalize(Locale.getDefault().getDisplayName()), null, v -> openTv(".system.LanguageActivity"));
         p.row(this, icon(R.drawable.ic_s_keyboard), getString(R.string.sp_keyboard), null, null,
                 v -> openTv(".system.KeyboardActivity", ".inputmethod.KeyboardActivity"));
-        p.row(this, icon(R.drawable.ic_s_accessibility), getString(R.string.sp_accessibility),
-                getString(R.string.sp_accessibility_sub), null, v -> openTv(".system.AccessibilityActivity", ".accessibility.AccessibilityActivity"));
+        if (tvScreen(".system.AccessibilityActivity", ".accessibility.AccessibilityActivity") != null) {
+            p.row(this, icon(R.drawable.ic_s_accessibility), getString(R.string.sp_accessibility),
+                    getString(R.string.sp_accessibility_sub), null, v -> openTv(".system.AccessibilityActivity", ".accessibility.AccessibilityActivity"));
+        } else {
+            // The Hi3798MV300 box only has it inside Android's own menu, but subtitles have their screen.
+            p.row(this, icon(R.drawable.ic_s_accessibility), getString(R.string.sp_captions),
+                    getString(R.string.sp_captions_sub), null, v -> openTv(".system.CaptionSetupActivity"));
+        }
 
         p.section(this, R.string.sp_sec_system);
         p.row(this, icon(R.drawable.ic_s_restart), getString(R.string.sp_restart), getString(R.string.sp_restart_sub), null,
@@ -221,14 +227,22 @@ public final class SettingsPanel extends Activity {
 
     /** The first of these TV settings screens that exists on this box (names differ between Android 7 and 9). */
     private void openTv(String... classes) {
+        Intent i = tvScreen(classes);
+        open(i != null ? i : new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(TV, TV + ".MainSettings")));
+    }
+
+    private Intent tvScreen(String... classes) {
         for (String cls : classes) {
-            Intent i = new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(TV, TV + cls));
-            if (i.resolveActivity(getPackageManager()) != null) {
-                open(i);
-                return;
+            // Not Intent.resolveActivity: with a class name it answers yes without looking.
+            ComponentName screen = new ComponentName(TV, TV + cls);
+            try {
+                getPackageManager().getActivityInfo(screen, 0);
+                return new Intent(Intent.ACTION_MAIN).setComponent(screen);
+            } catch (PackageManager.NameNotFoundException e) {
+                // The next name.
             }
         }
-        open(new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(TV, TV + ".MainSettings")));
+        return null;
     }
 
     private void open(Intent i) {
