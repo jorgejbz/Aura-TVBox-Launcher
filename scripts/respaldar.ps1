@@ -7,7 +7,9 @@ param(
     [string[]] $Particiones = @('boot', 'recovery', 'recoverybak', 'system', 'vendor', 'odm', 'product',
         'misc', 'bootargs', 'bootargsbak', 'dtb', 'dtbo', 'vbmeta', 'private', 'deviceinfo', 'baseparam', 'pqparam', 'logo', 'logobak',
         # Rockchip
-        'uboot', 'trust', 'baseparamer', 'resource', 'kernel', 'backup', 'metadata')
+        'uboot', 'trust', 'baseparamer', 'resource', 'kernel', 'backup', 'metadata'),
+    # Las que ya están guardadas, idénticas, en el respaldo maestro del modelo (preparar.ps1, Iguales-Al-Maestro).
+    [string[]] $Omitir = @()
 )
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..')
@@ -28,7 +30,7 @@ $name = (adb -s $Serial shell getprop ro.product.model).Trim() -replace '[^\w-]'
 $out = Join-Path $root ("backups\$name-" + (Get-Date -Format 'yyyyMMdd-HHmm'))
 New-Item -ItemType Directory -Force $out | Out-Null
 foreach ($p in $Particiones) {
-    if (-not $map.ContainsKey($p)) { continue }
+    if (-not $map.ContainsKey($p) -or $Omitir -contains $p) { continue }
     $t = Get-Date
     adb -s $Serial pull $map[$p] (Join-Path $out "$p.img") | Out-Null
     $f = Get-Item (Join-Path $out "$p.img")

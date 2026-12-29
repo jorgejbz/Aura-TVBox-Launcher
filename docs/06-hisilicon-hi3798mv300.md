@@ -62,6 +62,14 @@ las suyas. Prueba: Xuper TV en un canal y luego su internet cortado unos 100 s.
 | RK3228A, con ventilador | 85 °C | 110 °C y subiendo | 71 °C |
 | Hi3798MV300H (`docs/01`) | 60 °C | 75 °C | no se aplica: no lo necesita |
 
+## Respaldo rápido
+
+`system` y `vendor` vienen idénticos de fábrica en este modelo (comparados archivo por archivo en dos cajas y por su
+lista de archivos en una tercera), y copiarlos era casi todo el respaldo. `crear_maestro.py` guarda una vez los de una
+caja sin tocar en `backups\maestro-<perfil>\` (sólo en la PC); `preparar.ps1` compara cada caja con él en 2 segundos y,
+si coincide, sólo copia las demás particiones (`private` y `deviceinfo` son distintas en cada caja). Menos de 1 minuto en
+vez de 5. Sin maestro, o con cualquier diferencia, el respaldo es completo. Para reparar una caja hacen falta los dos.
+
 ## Tutorial propio
 
 En `tutoriales/tutoriales-v2.json`, el campo `voz` de un tutorial cambia su video sólo en las cajas con este control.

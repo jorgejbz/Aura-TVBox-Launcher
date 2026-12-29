@@ -347,10 +347,31 @@ function Etapa-diagnostico {
     if ($inf -and (Test-Path $inf)) { Copy-Item $inf $script:Caja }
 }
 
+# Respaldo rápido: las cajas de un mismo lote traen system y vendor idénticos (comprobado archivo por archivo en dos
+# Hi3798MV300, 2026-12-29), y copiarlos es casi todo el tiempo del respaldo. Si esta PC tiene el original del modelo en
+# backups\maestro-<perfil>\ (crear_maestro.py) y la lista de archivos de esta caja (tamaño, fecha y ruta) es la misma,
+# no se copian otra vez. Con cualquier diferencia, o sin maestro, se copia todo. Lo propio de cada caja se copia siempre.
+function Iguales-Al-Maestro {
+    $m = Join-Path $root "backups\maestro-$($script:Perfil.Archivo)"
+    $lista = Join-Path $m 'maestro.txt'
+    if (-not $script:Perfil -or -not (Test-Path $lista)) { return }
+    foreach ($l in Get-Content $lista) {
+        $p, $hImg, $hLista = $l.Trim() -split '\s+'
+        $img = Join-Path $m "$p.img"
+        if (-not $hLista -or -not (Test-Path $img)) { continue }
+        $caja = ((Sh "find /$p -xdev -type f -exec stat -c '%s %Y %n' {} + | LC_ALL=C sort | sha256sum") -split '\s+')[0]
+        if ($caja -ne $hLista) { Write-Host "  ${p}: no es igual al original del modelo, se copia completo."; continue }
+        if ((Get-FileHash $img -Algorithm SHA256).Hash -ne $hImg) { Write-Host "  ${p}: el original guardado está dañado, se copia completo."; continue }
+        Write-Host "  ${p}: igual al original del modelo ($img), no hace falta copiarlo."
+        $p
+    }
+}
+
 function Etapa-respaldo {
     if ($script:Perfil) { foreach ($p in $script:Perfil.Detener) { Sh "am force-stop $p" | Out-Null } }
     if ($Simular) { Write-Host '  [simulado] respaldar.ps1 y comprobación de cada partición' -ForegroundColor DarkYellow; return }
-    try { $out = @(& (Join-Path $PSScriptRoot 'respaldar.ps1') -Serial $script:S) } catch { Fallar "El respaldo falló: $_" }
+    $iguales = @(Iguales-Al-Maestro)
+    try { $out = @(& (Join-Path $PSScriptRoot 'respaldar.ps1') -Serial $script:S -Omitir $iguales) } catch { Fallar "El respaldo falló: $_" }
     $out | ForEach-Object { Write-Host $_ }
     $dir = $out | ForEach-Object { if ("$_" -match '^Respaldo listo en (.+?) \(') { $matches[1] } } | Select-Object -First 1
     if (-not $dir -or -not (Test-Path (Join-Path $dir 'SHA256.txt'))) { Fallar 'No encontré el respaldo terminado.' }
@@ -365,6 +386,7 @@ function Etapa-respaldo {
     foreach ($f in '/init.rc', '/init.rk30board.rc', '/init.box.rc', '/system/bin/preinstall.sh', '/system/etc/audio_policy.conf') {
         adb -s $script:S pull $f (Join-Path $dir (($f.Trim('/')) -replace '/', '-')) 2>&1 | Out-Null
     }
+    if ($iguales) { "Están en backups\maestro-$($script:Perfil.Archivo): $($iguales -join ', ')" | Set-Content -Encoding UTF8 (Join-Path $dir 'MAESTRO.txt') }
     $script:Estado.Respaldo = $dir; Info "Respaldo verificado: $dir"
 }
 
