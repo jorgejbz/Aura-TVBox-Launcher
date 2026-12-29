@@ -62,6 +62,14 @@ las suyas. Prueba: Xuper TV en un canal y luego su internet cortado unos 100 s.
 | RK3228A, con ventilador | 85 °C | 110 °C y subiendo | 71 °C |
 | Hi3798MV300H (`docs/01`) | 60 °C | 75 °C | no se aplica: no lo necesita |
 
+## Corriente y reinstalación de apps
+
+- El adaptador es de **12 V 1 A**. Con el de las Rockchip (5 V 2 A) enciende a medias; una caja se quedó trabada al
+  reiniciar (LED verde, sin señal ni red). Nunca al revés: 12 V en una Rockchip la puede quemar.
+- Tras un formateo, `preinstall-hi3798mv300.sh` intenta cada app hasta 3 veces. Antes, una copia dañada
+  (`SHA-256 digest of contents did not verify`) dejaba la caja sin esa app.
+- El ADB viene abierto de fábrica; Aura lo cierra al terminar la bienvenida.
+
 ## Respaldo rápido
 
 `system` y `vendor` vienen idénticos de fábrica en este modelo (comparados archivo por archivo en dos cajas y por su

@@ -58,26 +58,46 @@ threads=$(getprop dalvik.vm.dex2oat-threads)
 setprop dalvik.vm.dex2oat-threads 2
 (sleep 900; setprop dalvik.vm.dex2oat-threads "${threads:-$(grep -c ^processor /proc/cpuinfo)}") &
 
+# Prints pm's answer; Success or Failure.
+single() {
+    pm install -r "$1" 2>&1
+}
+split() {
+    total=0
+    for a in "$1"*.apk; do total=$((total + $(stat -c %s "$a"))); done
+    sid=$(pm install-create -r -S $total | sed -n 's/.*\[\([0-9]*\)\].*/\1/p')
+    [ -n "$sid" ] || { echo "Failure: no session"; return; }
+    i=0
+    for a in "$1"*.apk; do
+        pm install-write -S $(stat -c %s "$a") $sid "split$i" "$a" >/dev/null
+        i=$((i + 1))
+    done
+    pm install-commit $sid 2>&1
+}
+# An app that fails gets two more tries: a box once damaged a copy ("SHA-256 digest of contents did not verify") and was
+# left without that app for good, because the mark was set anyway. Before a retry the cached pages are dropped, so
+# the APK is read from the chip again.
+install() {
+    try=1
+    while [ $try -le 3 ]; do
+        cool "$2"
+        out=$($1 "$2")
+        mylog "install $2 (try $try, $(temp) C): $out"
+        case "$out" in *Success*) return 0 ;; esac
+        sync
+        echo 3 > /proc/sys/vm/drop_caches
+        sleep 5
+        try=$((try + 1))
+    done
+    return 1
+}
+
 for dir in $PKGS; do
     for f in $dir/*.apk; do
-        [ -f "$f" ] || continue
-        cool "$f"
-        mylog "install $f ($(temp) C): $(pm install -r "$f" 2>&1)"
+        [ -f "$f" ] && install single "$f"
     done
-
     for d in $dir/*/; do
-        [ -d "$d" ] || continue
-        total=0
-        for a in "$d"*.apk; do total=$((total + $(stat -c %s "$a"))); done
-        sid=$(pm install-create -r -S $total | sed -n 's/.*\[\([0-9]*\)\].*/\1/p')
-        [ -n "$sid" ] || { mylog "no session for $d"; continue; }
-        cool "$d"
-        i=0
-        for a in "$d"*.apk; do
-            pm install-write -S $(stat -c %s "$a") $sid "split$i" "$a" >/dev/null
-            i=$((i + 1))
-        done
-        mylog "install $d: $(pm install-commit $sid 2>&1)"
+        [ -d "$d" ] && install split "$d"
     done
 done
 
