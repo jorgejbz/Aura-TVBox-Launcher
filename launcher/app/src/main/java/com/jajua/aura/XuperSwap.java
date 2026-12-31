@@ -46,9 +46,52 @@ final class XuperSwap {
     static volatile boolean guideShown;
     private static volatile boolean running;
 
-    /** A swap is under way right now (the guide shows it). */
+    /**
+     * 1.6.6: the app being downloaded or installed right now, or null. The guide shows it: the check of every
+     * {@link #BUILDS_MS} also runs here, and with nothing to install it must say nothing.
+     */
+    private static volatile String working;
+
+    static String working() {
+        return working;
+    }
+
     static boolean running() {
         return running;
+    }
+
+    /** 1.6.6: the Aura version whose {@link AppsNoticeActivity} was already settled (shown, or nothing to update). */
+    private static final String NOTICE = "notice_version";
+    /** Until then (elapsedRealtime) the builds wait for that notice, so they are not replaced before it shows. */
+    private static volatile long holdUntil;
+
+    /** Aura is new on this box since the last notice: the builds are held for it, 20 minutes at most. */
+    static boolean noticeDue(Context c) {
+        if (SystemInfo.auraVersion(c).equals(prefs(c).getString(NOTICE, null))) return false;
+        holdUntil = android.os.SystemClock.elapsedRealtime() + 20 * 60_000L;
+        return true;
+    }
+
+    /** {@code later}: the person said «Después»: the usual check, {@link #BUILDS_MS} from now. Else, right away. */
+    static void noticeDone(Context c, boolean later) {
+        holdUntil = 0;
+        prefs(c).edit().putString(NOTICE, SystemInfo.auraVersion(c))
+                .putLong(LAST_BUILDS, later ? System.currentTimeMillis() : 0).apply();
+    }
+
+    /** Names of the installed apps with another build in the release; null without internet. Worker thread. */
+    static java.util.List<String> outdated(Context c) {
+        String sums = XuperApps.publishedSums();
+        if (sums == null) return null;
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String pkg : BUILDS) {
+            XuperApps.Target t = XuperApps.target(pkg);
+            if (t == null || !installed(c, pkg)) continue;
+            String want = XuperApps.expectedHash(sums, t.file);
+            if (want == null || want.equalsIgnoreCase(prefs(c).getString(SKIP + pkg, null))) continue;
+            if (!current(c, pkg, want)) out.add(c.getString(t.label));
+        }
+        return out;
     }
 
     /** Aura is in front: an old Xuper can go, nobody is watching it. */
@@ -89,6 +132,27 @@ final class XuperSwap {
     /** + package: "hash:count" of failed installs of that hash. */
     private static final String FAILS = "fails_";
     private static final int MAX_FAILS = 3;
+    /**
+     * 1.6.6: apps that also update themselves (their developer's builds "GM 1.01" on), keeping version and signer.
+     * Once the published build has been on the box ({@link #APPLIED}), another file is the app's own newer build:
+     * putting the published one back would undo it, and the app would ask again, for ever. A new published build is
+     * applied as always.
+     */
+    private static final java.util.List<String> SELF_UPDATING =
+            java.util.Arrays.asList(XuperApps.GM_PKG, XuperApps.TELELATINO_PKG);
+    /** + package: the last published hash seen installed on this box. */
+    private static final String APPLIED = "applied_";
+
+    /** The installed app needs nothing: it is the published file, or a newer one it installed itself. Reads the APK. */
+    static boolean current(Context c, String pkg, String want) {
+        if (want == null) return false;
+        SharedPreferences p = prefs(c);
+        if (want.equalsIgnoreCase(XuperApps.installedHash(c, pkg))) {
+            if (!want.equalsIgnoreCase(p.getString(APPLIED + pkg, null))) p.edit().putString(APPLIED + pkg, want).apply();
+            return true;
+        }
+        return SELF_UPDATING.contains(pkg) && want.equalsIgnoreCase(p.getString(APPLIED + pkg, null));
+    }
     private static final String HAD_AMIGONLY = "had_amigonly";
 
     static boolean hadAmigOnly(Context c) {
@@ -105,6 +169,7 @@ final class XuperSwap {
     }
 
     private static boolean buildsDue(Context c) {
+        if (android.os.SystemClock.elapsedRealtime() < holdUntil) return false;
         return System.currentTimeMillis() - prefs(c).getLong(LAST_BUILDS, 0) > BUILDS_MS;
     }
 
@@ -169,6 +234,7 @@ final class XuperSwap {
             return all;
         } finally {
             XuperApps.cleanup(c);
+            working = null;
             running = false;
         }
     }
@@ -242,7 +308,7 @@ final class XuperSwap {
             if (t == null || !installed(c, pkg)) continue;
             String want = XuperApps.expectedHash(sums, t.file);
             if (want == null || want.equalsIgnoreCase(p.getString(SKIP + pkg, null))) continue;
-            if (want.equalsIgnoreCase(XuperApps.installedHash(c, pkg))) continue;
+            if (current(c, pkg, want)) continue;
             if (!auraShown()) {
                 ok = false;
                 continue;
@@ -271,7 +337,7 @@ final class XuperSwap {
             XuperApps.Target t = XuperApps.target(pkg);
             if (t == null || !installed(c, pkg)) continue;
             String want = XuperApps.expectedHash(sums, t.file);
-            if (want != null && !want.equalsIgnoreCase(XuperApps.installedHash(c, pkg))) left++;
+            if (want != null && !current(c, pkg, want)) left++;
         }
         setPending(c, left);
         return ok;
@@ -310,9 +376,11 @@ final class XuperSwap {
             Log.w(TAG, t.pkg + ": not enough space");
             return null;
         }
+        working = c.getString(t.label);
         try {
             return XuperApps.download(c, t, null);
         } catch (XuperApps.Problem p) {
+            working = null;
             Log.w(TAG, t.pkg + ": download " + p.getMessage());
             return null;
         }
@@ -320,6 +388,19 @@ final class XuperSwap {
 
     /** Installs the checked file without asking (Aura is a privileged app). */
     private static boolean install(Context c, XuperApps.Target t, XuperApps.Check check) {
+        working = c.getString(t.label);
+        try {
+            if (!installNow(c, t, check)) return false;
+            // Noted at once, not at the end of the check: the app may update itself, or the box be switched off, before.
+            String hash = XuperApps.installedHash(c, t.pkg);
+            if (hash != null) prefs(c).edit().putString(APPLIED + t.pkg, hash).commit();
+            return true;
+        } finally {
+            working = null;
+        }
+    }
+
+    private static boolean installNow(Context c, XuperApps.Target t, XuperApps.Check check) {
         final CountDownLatch done = new CountDownLatch(1);
         final AtomicInteger status = new AtomicInteger(PackageInstaller.STATUS_FAILURE);
         Installer.install(c, Collections.singletonList(check.apk), t.pkg, false, false, (st, message) -> {

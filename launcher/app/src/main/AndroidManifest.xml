@@ -296,6 +296,13 @@
 
         <!-- Start-up notice when GitHub has a newer Aura ("Actualizar ahora" / "Más tarde"). -->
         <activity
+            android:name=".AppsNoticeActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <activity
             android:name=".UpdateNoticeActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale"
             android:excludeFromRecents="true"

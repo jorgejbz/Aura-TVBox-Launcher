@@ -141,9 +141,27 @@ public final class UpdateActivity extends Activity {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus();
     }
 
+    private static final String GENERIC = "- Mejoras del sistema.";
+
+    /**
+     * 1.6.6: what is only for the boxes with a voice remote goes in the notes between "&lt;!-- voz --&gt;" and
+     * "&lt;!-- /voz --&gt;"; the others read "Mejoras del sistema" there, so nobody looks for a microphone the remote
+     * does not have. A line outside those marks that names the voice or the microphone is replaced too.
+     */
+    static String forThisBox(String notes, boolean voice) {
+        if (voice) return notes;
+        String s = notes.replaceAll("(?s)<!-- voz -->.*?<!-- /voz -->", GENERIC)
+                .replaceAll("(?im)^.*(\\bvoz\\b|micr[oó]fono).*$", GENERIC);
+        int first = s.indexOf(GENERIC);
+        if (first < 0) return s;
+        int end = first + GENERIC.length();
+        return s.substring(0, end) + s.substring(end).replace("\n" + GENERIC, "").replace(GENERIC, ""); // Said once.
+    }
+
     /** Release notes are GitHub Markdown; the TV dialog shows plain text, without fenced code. */
     static String plainNotes(String markdown) {
-        String s = markdown.replace("\r", "")
+        String s = forThisBox(markdown.replace("\r", ""), RemoteModel.isVoice())
+                .replaceAll("(?s)<!--.*?-->\\n?", "")
                 .replaceAll("(?s)```.*?```", "")
                 .replaceAll("(?m)^#+\\s*", "")
                 .replaceAll("\\*\\*|`", "")

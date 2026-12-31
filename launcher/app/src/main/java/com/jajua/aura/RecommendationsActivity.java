@@ -200,14 +200,15 @@ public final class RecommendationsActivity extends Activity {
     /** The hint of the bottom bar follows the swap: under way, then done (and the chips show the new app). */
     private void paintSwap() {
         if (hint == null) return;
-        if (XuperSwap.running()) {
+        String app = XuperSwap.working();
+        if (app != null) {
             swapSeen = true;
-            hint.setText("Actualizando tus apps: Telelatino GM se está instalando… Puedes seguir leyendo.");
+            hint.setText("Actualizando tus apps: " + app + " se está instalando… Puedes seguir leyendo.");
             hint.setTextColor(AMBER);
         } else if (swapSeen) {
             swapSeen = false;
             boolean ok = XuperSwap.allDone(this);
-            hint.setText(ok ? "Listo: Telelatino GM ya está instalada y tus apps están al día  ✓" : hintText);
+            hint.setText(ok ? "Listo: tus apps están al día  ✓" : hintText);
             hint.setTextColor(ok ? GREEN : Ui.TEXT);
             for (java.util.Map.Entry<String, TextView> e : installedChips.entrySet()) refreshChip(e.getKey(), e.getValue());
         }

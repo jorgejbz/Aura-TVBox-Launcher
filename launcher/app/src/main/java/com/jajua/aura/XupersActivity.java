@@ -38,7 +38,7 @@ public final class XupersActivity extends Activity {
     private static final class State {
         XuperApps.Target t;
         String have;        // installed version, null when missing
-        boolean matches;    // the installed file is the release's
+        boolean matches;    // the installed file is the release's, or a newer one the app installed itself
         boolean known;      // the release could be read
     }
 
@@ -100,7 +100,7 @@ public final class XupersActivity extends Activity {
             s.known = sums != null;
             if (s.have != null && sums != null) {
                 String want = XuperApps.expectedHash(sums, s.t.file);
-                s.matches = want != null && want.equalsIgnoreCase(XuperApps.installedHash(app, pkg));
+                s.matches = XuperSwap.current(app, pkg, want);
             }
             out.add(s);
         }

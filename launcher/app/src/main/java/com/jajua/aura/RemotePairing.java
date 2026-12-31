@@ -52,6 +52,8 @@ final class RemotePairing {
     /** A remote linked before gets this long to come back: the search deletes its link. */
     private static final long KNOWN_MS = 15_000L;
     private static final long GIVE_UP_MS = 3 * 60_000L;
+    /** Once found, a repeated search (the first link often fails and the next one works) stays on "Enlazando…". */
+    private static final long FOUND_MS = 40_000L;
 
     private final AccessibilityService service;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -59,6 +61,8 @@ final class RemotePairing {
     private TextView status;
     private long since;
     private boolean linked;
+    /** When the linking of a found remote started (elapsedRealtime), 0 while none was found. */
+    private long found;
     private final BroadcastReceiver bonds = new BroadcastReceiver() {
         @Override
         public void onReceive(Context c, Intent i) {
@@ -68,7 +72,8 @@ final class RemotePairing {
             main.removeCallbacks(search);
             if (state == BluetoothDevice.BOND_BONDING) {
                 switchLinker(false);
-                status.setText("Control encontrado. Enlazando…");
+                if (!isFound()) found = SystemClock.elapsedRealtime();
+                status.setText(LINKING);
             } else {
                 // Linked: the system connects it by itself. Failed: search again.
                 main.postDelayed(search, state == BluetoothDevice.BOND_BONDED ? CONNECT_MS : 1000);
@@ -76,6 +81,12 @@ final class RemotePairing {
         }
     };
     private final Runnable search = this::search;
+    private static final String LINKING = "Control encontrado. Enlazando…";
+
+    /** A remote was found a moment ago: the screen must not go back to "Buscando…". */
+    private boolean isFound() {
+        return found != 0 && SystemClock.elapsedRealtime() - found < FOUND_MS;
+    }
 
     RemotePairing(AccessibilityService service) {
         this.service = service;
@@ -144,7 +155,7 @@ final class RemotePairing {
         BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
         if (screen != null && bt != null && (bt.getState() != BluetoothAdapter.STATE_ON || isStuck(bt))) {
             switchLinker(false);
-            status.setText("Preparando el Bluetooth…");
+            status.setText(isFound() ? LINKING : "Preparando el Bluetooth…");
             main.post(restart);
             return true;
         }
@@ -155,7 +166,7 @@ final class RemotePairing {
             Log.w(TAG, "no linking app: " + e);
             return false;
         }
-        if (status != null) status.setText("Buscando tu control…");
+        if (status != null) status.setText(isFound() ? LINKING : "Buscando tu control…");
         return true;
     }
 
@@ -176,6 +187,7 @@ final class RemotePairing {
         }
         screen = v;
         linked = false;
+        found = 0;
         service.registerReceiver(bonds, new IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED));
         since = SystemClock.elapsedRealtime();
         main.postDelayed(check, 1000);
@@ -200,6 +212,11 @@ final class RemotePairing {
             } else if (SystemClock.elapsedRealtime() - since > GIVE_UP_MS) {
                 close();
             } else {
+                if (found != 0 && !isFound()) {
+                    // Too long: the person must press the buttons again.
+                    found = 0;
+                    status.setText("No se pudo enlazar. Repite los pasos 2 y 3.");
+                }
                 main.postDelayed(this, 1000);
             }
         }

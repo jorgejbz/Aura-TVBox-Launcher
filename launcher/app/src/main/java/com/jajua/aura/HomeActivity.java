@@ -97,6 +97,8 @@ public final class HomeActivity extends Activity implements Card.Listener {
     private boolean firstStart = true;
     private XuperApps.Target xuperChanged;
     private String xuperChangedVersion;
+    /** 1.6.6: after an Aura update, the apps with a new build ("Xuper GM y Telelatino GM"); null when none. */
+    private String appsOutdated;
     private int bootChecks;
     private final Runnable bootUpdateCheck = new Runnable() {
         @Override
@@ -414,6 +416,8 @@ public final class HomeActivity extends Activity implements Card.Listener {
             });
         }, "aura-avisos").start(), 15_000);
         main.postDelayed(() -> new Thread(this::offerSystemUpgrade, "aura-mejoras").start(), 30_000);
+        // Right after an Aura update: the apps with a new build are offered at once (AppsNoticeActivity).
+        if (XuperSwap.noticeDue(app)) new Thread(() -> checkOutdated(app), "aura-apps-nuevas").start();
         // Once per boot: a newer Aura on GitHub gets the big notice (and the small header button).
         main.postDelayed(bootUpdateCheck, 8_000);
         // Once per boot: a Xuper that moved away from the recommended version, and restarts that look like heat.
@@ -797,12 +801,40 @@ public final class HomeActivity extends Activity implements Card.Listener {
         });
     }
 
+    /** Worker thread: waits for the internet (up to 15 minutes) and looks for apps with a new build. */
+    private void checkOutdated(Context app) {
+        for (int i = 0; i < 90; i++) {
+            android.os.SystemClock.sleep(i == 0 ? 5_000 : 10_000);
+            java.util.List<String> names = XuperSwap.outdated(app);
+            if (names == null) continue;
+            if (names.isEmpty()) {
+                XuperSwap.noticeDone(app, true);
+                return;
+            }
+            final String all = XuperApps.join(names, "y");
+            main.post(() -> {
+                appsOutdated = all;
+                showNoticeIfHome();
+            });
+            return;
+        }
+    }
+
+    private void showAppsNotice() {
+        String names = appsOutdated;
+        appsOutdated = null;
+        ownScreen = true;
+        startActivity(new Intent(this, AppsNoticeActivity.class).putExtra(AppsNoticeActivity.EXTRA_NAMES, names));
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+    }
+
     /** Shows the start-up notice only when the home screen itself is in front, once per boot. */
     private void showNoticeIfHome() {
         if (!hasWindowFocus() || isFinishing() || isDestroyed()) return;
         if (dialog != null && dialog.isShowing()) return;
         if (!noticePending) {
-            if (upgradeMissing != null) showUpgradeNotice();
+            if (appsOutdated != null) showAppsNotice();
+            else if (upgradeMissing != null) showUpgradeNotice();
             else if (newsPending) showNewsNotice();
             else if (heatPending) showHeatWarning();
             else if (nightPending) showNightNotice();
