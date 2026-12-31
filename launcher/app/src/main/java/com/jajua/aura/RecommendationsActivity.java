@@ -331,6 +331,11 @@ public final class RecommendationsActivity extends Activity {
             // Only the apps on the box, lettered in order; the earlier Xupers only while one was put back.
             View choose = chooseXuper();
             if (choose != null) grid.addView(choose);
+            // The remote with a microphone: what to say, above the apps.
+            boolean voice = RemoteModel.isVoice();
+            if (voice) {
+                pair(grid, voiceOpen(), voiceSearch(), choose == null ? 0 : 16);
+            }
             java.util.List<View> cards = new java.util.ArrayList<>();
             if (has(XuperApps.TV_PKG)) cards.add(xuperTv(letter(cards)));
             if (has(XuperApps.X1X_PKG)) cards.add(xuperX1x(letter(cards)));
@@ -342,7 +347,7 @@ public final class RecommendationsActivity extends Activity {
             cards.add(moreApps(letter(cards)));
             cards.add(supportCard(letter(cards)));
             for (int i = 0; i < cards.size(); i += 2) {
-                pair(grid, cards.get(i), i + 1 < cards.size() ? cards.get(i + 1) : null, i == 0 && choose == null ? 0 : 16);
+                pair(grid, cards.get(i), i + 1 < cards.size() ? cards.get(i + 1) : null, i == 0 && choose == null && !voice ? 0 : 16);
             }
             grid.addView(moreHelp(), margins(0, 16, 0, 0));
         }
@@ -442,6 +447,48 @@ public final class RecommendationsActivity extends Activity {
                 "Listo: elige una película o serie, o una sección del menú de la izquierda.");
         note(s, "¿Prefieres verlo? En «Tutoriales» (arriba en la pantalla principal) está el video «Cómo usar Xuper GM».");
         xuperWarning(s, "Xuper GM");
+        return s;
+    }
+
+    /** 1.6.6, only with the voice remote: the sentences {@link VoiceCommands} understands. */
+    private View voiceOpen() {
+        java.util.List<String> apps = XuperApps.names(this, XuperApps.TV_PKG, XuperApps.X1X_PKG, XuperApps.GM_PKG,
+                XuperApps.TELELATINO_PKG);
+        String first = apps.isEmpty() ? "YouTube" : apps.get(0);
+        LinearLayout s = section("🎤", 0xFF8A96FF, "Abre tus apps con la voz", null, null, "Con el micrófono de tu control");
+        steps(s,
+                "Presiona una vez el botón del micrófono. Si es la primera vez, sigue los pasos que salen en la pantalla para activarlo.",
+                "Cuando diga «Te escucho…», di lo que quieres: por ejemplo, «abre " + first + "».",
+                "Aura lo abre por ti. Si no te entendió, presiona el micrófono y repítelo.");
+        subheading(s, "Lo que puedes decir");
+        java.util.List<String> say = new java.util.ArrayList<>();
+        say.add("«Abre» y el nombre de cualquier app: «abre " + (apps.size() > 1 ? apps.get(apps.size() - 1) : "Play Store") + "».");
+        if (!apps.isEmpty()) say.add("«Pon televisión»: la TV en vivo.");
+        say.add("«Abre la primera favorita» (o la segunda, la tercera…): la app que está en ese lugar de Favoritas.");
+        say.add("«Abre ajustes», «abre internet», «abre archivos», «abre botones» o «abre tutoriales».");
+        say.add("«No funciona»: qué hacer si una app no carga.");
+        say.add("«Inicio»: volver a la pantalla principal.");
+        bullets(s, say.toArray(new String[0]));
+        note(s, "¿Prefieres verlo? En «Tutoriales» (arriba en la pantalla principal) está el video «Abre tus apps con la voz».");
+        return s;
+    }
+
+    /** 1.6.6, only with the voice remote: {@link AppSearch}, naming the apps on the box; null without any. */
+    private View voiceSearch() {
+        java.util.List<String> apps = XuperApps.names(this, XuperApps.TV_PKG, XuperApps.X1X_PKG, XuperApps.GM_PKG,
+                XuperApps.TELELATINO_PKG);
+        if (apps.isEmpty()) return null;
+        LinearLayout s = section("🔍", 0xFF8A96FF, "Busca películas con tu voz", null, null,
+                "En " + XuperApps.join(apps, "y"));
+        paragraph(s, "Ya no tienes que escribir letra por letra: di el nombre y la app lo busca.");
+        steps(s,
+                "Abre la app y entra a su buscador: el ícono de la lupa.",
+                "Con el buscador abierto, presiona el botón del micrófono de tu control.",
+                "Cuando diga «Te escucho…», di solo el nombre de la película o serie: por ejemplo, «El señor de los anillos».",
+                "Se escribe y se busca solo. Muévete con las flechas y presiona OK en la que quieras ver.");
+        warning(s, "Primero entra al buscador",
+                "En cualquier otra pantalla de la app, el micrófono te lleva al inicio de Aura, para que digas qué app abrir.");
+        note(s, "¿Prefieres verlo? En «Tutoriales» (arriba en la pantalla principal) está el video «Busca películas con tu voz».");
         return s;
     }
 

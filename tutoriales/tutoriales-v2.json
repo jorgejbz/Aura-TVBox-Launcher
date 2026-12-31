@@ -16,6 +16,32 @@
    }
   },
   {
+   "id": "comandos-voz",
+   "voz": {
+    "titulo": "Abre tus apps con la voz",
+    "descripcion": "Qué decirle a tu control para abrir apps, ver la tele y más.",
+    "duracion": "0:53",
+    "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/comandos-voz.mp4",
+    "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/comandos-voz.jpg"
+   }
+  },
+  {
+   "id": "buscar-voz",
+   "voz": {
+    "titulo": "Busca películas con tu voz",
+    "descripcion": "Di el nombre y tu app lo escribe y lo busca sola.",
+    "duracion": "0:49",
+    "video": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/buscar-voz.mp4",
+    "miniatura": "https://github.com/jorgejbz/Aura-TVBox-Launcher/releases/download/tutoriales/buscar-voz.jpg",
+    "solo_con": [
+     "com.fczx.xuper",
+     "com.xutv.x1x",
+     "com.gm.xuper",
+     "com.gm.telelatino"
+    ]
+   }
+  },
+  {
    "id": "xupertv",
    "titulo": "Cómo usar Xuper TV",
    "descripcion": "Sin cuenta ni contraseña: ábrela y cierra el aviso de Telegram.",
