@@ -36,16 +36,25 @@ import java.util.Set;
  * Aura opens its apps and screens by itself ({@link VoiceCommands}), because Google only searches for their names, and
  * hands everything else (weather, videos, questions) to Google's own assistant.
  */
-public final class VoiceActivity extends Activity {
+public class VoiceActivity extends Activity {
     private static final String TAG = "AuraVoz";
     private static final String GOOGLE = "com.google.android.katniss";
     private static final String GOOGLE_SEARCH = "com.google.android.apps.tvsearch.app.launch.trampoline.SearchActivityTrampoline";
     private static final String NOT_HEARD = "No te escuché bien. Presiona el micrófono e inténtalo otra vez.";
 
     private static final String HINT = "Di: «abre Xuper TV», «pon televisión» o pregunta algo";
+    private static final String SEARCH_HINT = "Di el nombre de la película o serie";
     private static final int ASK_MIC = 2;
+    /** Set by the button's service on each press: the app whose search is open ({@link AppSearch}), or null. */
+    static volatile String searchIn;
     /** Google normally answers within a second of the last word; then what was heard so far is used. */
     private static final long ANSWER_MS = 4_000, LISTEN_MS = 20_000;
+
+    /**
+     * 1.6.6: the same, in a window of its own over the app whose search is open, so it goes back to that app when it
+     * closes (the usual one belongs with Aura's home screen, and brings it to the front).
+     */
+    public static final class InSearch extends VoiceActivity {}
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable late = this::useWhatWasHeard;
@@ -71,6 +80,14 @@ public final class VoiceActivity extends Activity {
         begin();
     }
 
+    static boolean testing() {
+        return !SystemInfo.prop("persist.aura.prueba.voz").trim().isEmpty();
+    }
+
+    private static String hint() {
+        return searchIn != null ? SEARCH_HINT : HINT;
+    }
+
     private void begin() {
         // Tests only: `setprop persist.aura.prueba.voz "abre super tv"` pretends that was said (empty = the microphone).
         String fake = SystemInfo.prop("persist.aura.prueba.voz").trim();
@@ -78,7 +95,7 @@ public final class VoiceActivity extends Activity {
             close();
             done = false;
             partial = fake;
-            say("Te escucho…", HINT, true);
+            say("Te escucho…", hint(), true);
             main.postDelayed(() -> text.setText("«" + fake + "»"), 1_800);
             main.postDelayed(late, 2_600);
             return;
@@ -140,7 +157,7 @@ public final class VoiceActivity extends Activity {
 
         @Override
         public void onReadyForSpeech(Bundle b) {
-            if (!stale()) say("Te escucho…", HINT, true);
+            if (!stale()) say("Te escucho…", hint(), true);
         }
 
         @Override
@@ -292,6 +309,14 @@ public final class VoiceActivity extends Activity {
         for (String pkg : packages) names.add(name(pkg));
 
         VoiceCommands c = VoiceCommands.understand(heard, names);
+        String app = searchIn;
+        // In a search everything said is a title, but for "abre" + an app: "Televisión" or "Inicio" may be one too.
+        if (app != null
+                && !(c.what == VoiceCommands.APP && VoiceCommands.plain(heard.get(0)).startsWith("abre "))) {
+            finish();
+            AppSearch.write(VoiceCommands.title(heard.get(0)));
+            return;
+        }
         Log.i(TAG, "command " + c.what + " " + c.index);
         switch (c.what) {
             case VoiceCommands.APP:

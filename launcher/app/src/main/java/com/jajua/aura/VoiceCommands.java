@@ -83,6 +83,12 @@ final class VoiceCommands {
         return best >= (open ? ALIKE_OPEN : ALIKE_ALONE) ? new VoiceCommands(APP, which) : new VoiceCommands(GOOGLE, -1);
     }
 
+    /** What to look for: without "busca…" in front or a full stop behind. Keeps accents and ñ. */
+    static String title(String heard) {
+        String s = heard.trim().replaceAll("(?i)^(busca|buscar|búscame|buscame)\\s+(?=\\S)", "").replaceAll("[.¿?¡!]+$", "");
+        return s.isEmpty() ? heard.trim() : s;
+    }
+
     /** Lower case, no accents or signs, one space between words. */
     static String plain(String s) {
         return Normalizer.normalize(s.toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}", "")

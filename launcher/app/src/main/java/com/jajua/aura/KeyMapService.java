@@ -11,7 +11,7 @@ import android.view.accessibility.AccessibilityEvent;
 
 /**
  * Opens the app the user assigned to a remote button, from anywhere. Uses the standard
- * accessibility key filter; it only sees key presses and never reads screen content.
+ * accessibility key filter. The only screen content it looks at is the search box of the Xupers ({@link AppSearch}).
  */
 public final class KeyMapService extends AccessibilityService {
     interface CaptureListener {
@@ -37,6 +37,14 @@ public final class KeyMapService extends AccessibilityService {
     protected void onServiceConnected() {
         super.onServiceConnected();
         alive = true;
+        if (RemoteModel.isVoice()) {
+            // Or the search box could not be written after Aura's own window closes (AppSearch).
+            android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
+            if (info != null) {
+                info.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+                setServiceInfo(info);
+            }
+        }
         Animations.calm(this);
         if (heat == null) {
             heat = new HeatGuard.Watcher(this, (android.view.WindowManager) getSystemService(WINDOW_SERVICE));
@@ -69,8 +77,14 @@ public final class KeyMapService extends AccessibilityService {
         }
         if (code == RemotePairing.KEY && RemoteModel.isVoice()) {
             // By Bluetooth: the microphone. By infrared: the microphone or the mouse, not linked yet.
-            if (RemotePairing.isRemote(event.getDevice())) {
-                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) show(VoiceActivity.class);
+            if (RemotePairing.isRemote(event.getDevice()) || VoiceActivity.testing()) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                    // Looked at now, before Aura's window covers it. Not in the key's own call: that must return fast.
+                    main.post(() -> {
+                        VoiceActivity.searchIn = AppSearch.inFront(this);
+                        show(VoiceActivity.searchIn != null ? VoiceActivity.InSearch.class : VoiceActivity.class);
+                    });
+                }
                 return true;
             }
             if (event.getAction() == KeyEvent.ACTION_UP) {
@@ -124,7 +138,7 @@ public final class KeyMapService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        // Key filtering only.
+        // Nothing to do: AppSearch looks at the window itself, when the microphone is pressed.
     }
 
     @Override
